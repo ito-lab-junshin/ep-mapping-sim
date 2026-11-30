@@ -11,6 +11,7 @@ import { finiteRange, latColor, voltageColor } from '../core/mapping/colorScale'
 import { replayPhase, wavefrontIntensity } from '../core/mapping/propagationReplay';
 import { CONTACT_HEIGHT_MM } from '../core/params';
 import { buildDisplayMesh, displayRevealedIndices, identityDisplayMesh } from '../core/geometry/displayMesh';
+import { buildVesselDecor } from '../core/geometry/vesselDecor';
 
 interface Props {
   engine: SimulationEngine;
@@ -62,6 +63,18 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
   const surface = useSim((s) => s.surfaceStyle);
   const dm = useMemo(() => (surface === 'real' ? buildDisplayMesh(mesh) : identityDisplayMesh(mesh)), [mesh, surface]);
   const srcColor = useMemo(() => new Float32Array(mesh.positions.length), [mesh]);
+  // 飾りの血管（PV の先と枝・SVC・IVC・CS。表示だけで計算には入らない。「表面：リアル」のときだけ）
+  const decor = useMemo(() => {
+    if (surface !== 'real') return [];
+    return buildVesselDecor(engine.model, engine.paths.cs.points).map((d) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(d.positions, 3));
+      g.setIndex(new THREE.BufferAttribute(d.indices, 1));
+      g.computeVertexNormals();
+      return { chamber: d.chamber, g };
+    });
+  }, [engine, surface]);
+  useEffect(() => () => decor.forEach(({ g }) => g.dispose()), [decor]);
   // 頂点属性は両心房で共有し、心房ごとに index の範囲だけ変える
   const { position, color } = useMemo(() => ({
     position: new THREE.BufferAttribute(dm.positions, 3),
@@ -192,6 +205,16 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
   return (
     <group onPointerDown={onDown} onPointerMove={onMove} onWheel={onWheel}
       onPointerOut={() => useSim.getState().setHoveredRegion(null)}>
+      {!acquire && decor.map(({ chamber, g }) => {
+        const isFocus = chamber === focus;
+        if (!isFocus && otherAtrium === 'hidden') return null;
+        return (
+          <mesh key={`decor-${chamber}`} geometry={g} raycast={() => null} renderOrder={isFocus ? 1 : 0}>
+            <meshStandardMaterial color={base} side={THREE.DoubleSide} roughness={0.85} metalness={0}
+              transparent opacity={isFocus ? 0.95 : 0.22} depthWrite={isFocus} onBeforeCompile={addRim} />
+          </mesh>
+        );
+      })}
       {geometries.map(({ part, g }, i) => {
         const isFocus = part.chamber === focus;
         if (!isFocus && otherAtrium === 'hidden') return null;
