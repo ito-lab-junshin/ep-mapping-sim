@@ -43,6 +43,8 @@ interface SimState {
   dragging: boolean;
   /** 症例の主な心房でない方の表示 */
   otherAtrium: 'translucent' | 'hidden';
+  /** 3D の表面：リアル（なめらかな表示用メッシュ・グレー・陰影）かシンプル（計算用のメッシュのまま） */
+  surfaceStyle: 'real' | 'simple';
   /** 収集モードで真の解剖を重ねて表示する（答え合わせ） */
   showTruth: boolean;
   /** 収集モードの形が変わるたびに増える */
@@ -97,6 +99,7 @@ interface SimState {
   setActiveCatheter: (id: string | null) => void;
   setDragging: (d: boolean) => void;
   setOtherAtrium: (o: 'translucent' | 'hidden') => void;
+  setSurfaceStyle: (s: 'real' | 'simple') => void;
   setGapHint: (on: boolean) => void;
   requestView: (name: ViewPresetName) => void;
   setMapType: (t: MapType) => void;
@@ -139,6 +142,7 @@ export const useSim = create<SimState>((set) => ({
   activeCatheter: null,
   dragging: false,
   otherAtrium: 'translucent',
+  surfaceStyle: 'real',
   showTruth: false,
   geometryVersion: 0,
   goalVersion: 0,
@@ -174,6 +178,7 @@ export const useSim = create<SimState>((set) => ({
   setActiveCatheter: (activeCatheter) => set({ activeCatheter }),
   setDragging: (dragging) => set({ dragging }),
   setOtherAtrium: (otherAtrium) => set({ otherAtrium }),
+  setSurfaceStyle: (surfaceStyle) => set({ surfaceStyle }),
   setGapHint: (gapHint) => set({ gapHint }),
   requestView: (name) => set((s) => ({ viewPreset: { name, n: (s.viewPreset?.n ?? 0) + 1 } })),
   setMapType: (mapType) => set({ mapType }),

@@ -10,6 +10,7 @@ import { getAcquisition, getPoints, placeCatheter } from '../state/engine';
 import { finiteRange, latColor, voltageColor } from '../core/mapping/colorScale';
 import { replayPhase, wavefrontIntensity } from '../core/mapping/propagationReplay';
 import { CONTACT_HEIGHT_MM } from '../core/params';
+import { buildDisplayMesh, displayRevealedIndices, identityDisplayMesh } from '../core/geometry/displayMesh';
 
 interface Props {
   engine: SimulationEngine;
@@ -18,6 +19,14 @@ interface Props {
   /** 主に表示する心房（他方は半透明か非表示） */
   focus: MeshPart['chamber'];
 }
+
+/**
+ * 「表面：リアル」の縁の明るさ（フレネル）：視線に対して横を向いた面ほど少し明るくし、輪郭と奥行きを見やすくする
+ */
+const addRim = (shader: { fragmentShader: string }) => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>',
+    'float rimF = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);\n gl_FragColor.rgb += rimF * 0.22;\n#include <dithering_fragment>');
+};
 
 /** 領域ラベル表示の配色（テーマに依らない識別用の色） */
 const regionColor = (id: number) => new THREE.Color().setHSL(((id * 0.618034) % 1), 0.55, 0.55);
@@ -48,19 +57,24 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
     // mapVersion：点を足した・消したときに作り直す
   }, [engine, settings.fillThresholdMm, mapVersion]);
 
+  // 表示用のメッシュ（「表面：リアル」はなめらかに細分化し起伏を付けたもの、「シンプル」は計算用のまま）。
+  // 色は計算用の頂点で決め、表示用の頂点へ補間する（src/core/geometry/displayMesh.ts）
+  const surface = useSim((s) => s.surfaceStyle);
+  const dm = useMemo(() => (surface === 'real' ? buildDisplayMesh(mesh) : identityDisplayMesh(mesh)), [mesh, surface]);
+  const srcColor = useMemo(() => new Float32Array(mesh.positions.length), [mesh]);
   // 頂点属性は両心房で共有し、心房ごとに index の範囲だけ変える
   const { position, color } = useMemo(() => ({
-    position: new THREE.BufferAttribute(mesh.positions, 3),
-    color: new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3),
-  }), [mesh]);
-  const geometries = useMemo(() => (mesh.parts ?? []).map((part) => {
+    position: new THREE.BufferAttribute(dm.positions, 3),
+    color: new THREE.BufferAttribute(new Float32Array(dm.positions.length), 3),
+  }), [dm]);
+  const geometries = useMemo(() => dm.parts.map((part) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', position);
     g.setAttribute('color', color);
-    g.setIndex(new THREE.BufferAttribute(mesh.indices.subarray(part.indexStart, part.indexStart + part.indexCount), 1));
+    g.setIndex(new THREE.BufferAttribute(dm.indices.subarray(part.indexStart, part.indexStart + part.indexCount), 1));
     g.computeVertexNormals();
     return { part, g };
-  }), [mesh, position, color]);
+  }), [dm, position, color]);
   useEffect(() => () => geometries.forEach(({ g }) => g.dispose()), [geometries]);
 
   // 収集モード（FAM 風）：収集済みの三角形だけを描く（未収集は穴）。真のメッシュは見えない当たり判定として残す
@@ -75,15 +89,15 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
       r.setAttribute('position', position);
       r.setAttribute('color', color);
       r.setAttribute('normal', g.getAttribute('normal'));
-      r.setIndex(new THREE.BufferAttribute(acq.revealedIndices(part.indexStart, part.indexCount), 1));
+      r.setIndex(new THREE.BufferAttribute(displayRevealedIndices(dm, acq.revealed, part), 1));
       return r;
     });
     // geometryVersion：収集済みが増えたときに作り直す
-  }, [acquire, engine, geometries, position, color, geometryVersion]);
+  }, [acquire, engine, dm, geometries, position, color, geometryVersion]);
   useEffect(() => () => revealed?.forEach((r) => r.dispose()), [revealed]);
 
   const ramp = useMemo(() => theme.colors.activationRamp.map((c) => new THREE.Color(c)), [theme]);
-  const base = useMemo(() => new THREE.Color(theme.colors.meshDefault), [theme]);
+  const base = useMemo(() => new THREE.Color(surface === 'real' ? theme.colors.meshSurface : theme.colors.meshDefault), [theme, surface]);
   const lesion = useMemo(() => new THREE.Color(theme.colors.lesion), [theme]);
 
   const noData = useMemo(() => new THREE.Color(theme.colors.noData), [theme]);
@@ -119,7 +133,12 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
           tmp.copy(ramp[i]).lerp(ramp[Math.min(i + 1, ramp.length - 1)], f - i);
         }
       }
-      color.setXYZ(v, tmp.r, tmp.g, tmp.b);
+      srcColor[3 * v] = tmp.r; srcColor[3 * v + 1] = tmp.g; srcColor[3 * v + 2] = tmp.b;
+    }
+    const out = color.array as Float32Array, A = dm.srcA, B = dm.srcB;
+    for (let i = 0; i < A.length; i++) {
+      const a = 3 * A[i], b = 3 * B[i];
+      out[3 * i] = (srcColor[a] + srcColor[b]) / 2; out[3 * i + 1] = (srcColor[a + 1] + srcColor[b + 1]) / 2; out[3 * i + 2] = (srcColor[a + 2] + srcColor[b + 2]) / 2;
     }
     color.needsUpdate = true;
   });
@@ -149,7 +168,7 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     const s = useSim.getState();
     if (view === 'regions' || !s.activeCatheter) {
-      const v = e.face ? e.face.a : -1;
+      const v = e.face ? dm.srcA[e.face.a] : -1;
       s.setHoveredRegion(v >= 0 ? REGION_LABEL_JA[REGIONS[mesh.regionOfVertex[v]]] : null);
     }
     if (s.dragging) { e.stopPropagation(); place(e.point); }
@@ -176,10 +195,11 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
       {geometries.map(({ part, g }, i) => {
         const isFocus = part.chamber === focus;
         if (!isFocus && otherAtrium === 'hidden') return null;
-        const material = (
-          <meshStandardMaterial vertexColors side={THREE.DoubleSide} roughness={0.6} metalness={0.05}
-            transparent opacity={isFocus ? 0.9 : 0.25} depthWrite={isFocus} />
-        );
+        const material = surface === 'real'
+          ? <meshStandardMaterial vertexColors side={THREE.DoubleSide} roughness={0.85} metalness={0}
+            transparent opacity={isFocus ? 0.95 : 0.22} depthWrite={isFocus} onBeforeCompile={addRim} />
+          : <meshStandardMaterial vertexColors side={THREE.DoubleSide} roughness={0.6} metalness={0.05}
+            transparent opacity={isFocus ? 0.9 : 0.25} depthWrite={isFocus} />;
         if (!revealed) return <mesh key={part.chamber} geometry={g} renderOrder={isFocus ? 1 : 0}>{material}</mesh>;
         return (
           <group key={part.chamber}>

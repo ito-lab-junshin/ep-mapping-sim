@@ -95,6 +95,7 @@ export function Scene() {
   const hovered = useSim((s) => s.hoveredRegion);
   const focus = useSim((s) => SCENARIOS[s.arrhythmia].chambers[0]);
   const theme = SYSTEMS[system];
+  const surface = useSim((s) => s.surfaceStyle);
   const engine = useEngine();
 
   useEffect(() => {
@@ -107,7 +108,8 @@ export function Scene() {
     <>
       <Canvas camera={{ position: [0, 25, 150], fov: 45 }} style={{ background: theme.colors.background }}>
         <EngineClock engine={engine} running={running} />
-        <ambientLight intensity={0.55} />
+        <ambientLight intensity={surface === 'real' ? 0.35 : 0.55} />
+        {surface === 'real' && <hemisphereLight args={['#ffffff', '#30343c', 0.55]} />}
         <directionalLight position={[40, 60, 80]} intensity={1.1} />
         <directionalLight position={[-40, -20, -60]} intensity={0.35} />
         <ChamberMesh key={engine.model.dimensions.id} engine={engine} theme={theme} view={view} focus={focus} />

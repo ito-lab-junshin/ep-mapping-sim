@@ -184,6 +184,9 @@ export type EpTestApi = typeof api;
 /** ?e2e=1 のときだけ window.__ep を付ける */
 export function installE2eHooks() {
   if (typeof window === 'undefined') return;
-  if (new URLSearchParams(window.location.search).get('e2e') !== '1') return;
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('e2e') !== '1') return;
+  // E2E は GPU のないソフトウェア描画で動くので、既定は軽い「表面：シンプル」にする（surface=real で リアル）
+  if (q.get('surface') !== 'real') useSim.getState().setSurfaceStyle('simple');
   (window as unknown as { __ep: EpTestApi }).__ep = api;
 }

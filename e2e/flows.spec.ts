@@ -227,3 +227,17 @@ test('エントレインメント：誘発した AVNRT に右室から刺激し�
   await expect(page.locator('.goals li.ok', { hasText: 'エントレインメント' })).toHaveCount(1);
   expectNoErrors(o);
 });
+
+test('3D の表面：リアル（なめらかな表示用メッシュ）とシンプルを切り替えられ、リアルでも点の取得・領域の表示ができる', async ({ page }) => {
+  const o = await open(page, 'case=avnrt&surface=real');
+  await expect(select(page, '表面')).toHaveValue('real');
+  await page.evaluate(() => { const ep = (window as any).__ep; ep.place('abl', { anchor: 'slowPathway' }); ep.advance(1500); ep.acquire(); });
+  expect((await state(page)).points).toBe(1);
+  await select(page, '表示モード').selectOption('regions');
+  await page.waitForTimeout(500);
+  await select(page, '表面').selectOption('simple');
+  await expect(select(page, '表面')).toHaveValue('simple');
+  await select(page, '表面').selectOption('real');
+  await page.waitForTimeout(500);
+  expectNoErrors(o);
+});

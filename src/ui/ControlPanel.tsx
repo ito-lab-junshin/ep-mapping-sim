@@ -79,6 +79,12 @@ export function ControlPanel() {
           <option value="hidden">表示しない</option>
         </select>
       </label>
+      <label>表面
+        <select value={s.surfaceStyle} onChange={(e) => s.setSurfaceStyle(e.target.value as 'real' | 'simple')}>
+          <option value="real">リアル（なめらか・陰影）</option>
+          <option value="simple">シンプル（計算用のメッシュのまま・軽い）</option>
+        </select>
+      </label>
 
       <section data-tutorial="catheters">
         <h2>カテーテル</h2>
