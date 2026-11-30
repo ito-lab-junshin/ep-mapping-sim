@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { setRealAnatomy, realAnatomySupports, REAL_ANATOMY } from './realAnatomy';
+import { setRealAnatomy, realAnatomySupports, realAnatomyModel, REAL_ANATOMY } from './realAnatomy';
+import { flutterDirection } from '../learning/flutter';
 import { SimulationEngine } from '../sim/SimulationEngine';
 import { SCENARIOS } from '../arrhythmia';
 import { tryInduce, verifyCure } from '../arrhythmia/common';
@@ -24,12 +25,28 @@ describe('実形状の解剖モデル（試験版）', () => {
     expect(Array.from(e.ca.tissue.lastActivation).every((t) => t >= t0)).toBe(true);
   });
 
-  it('対応する症例：AFL と SVC トリガーの AF はパラメトリックで開く', () => {
+  it('対応する症例：時計回りの AFL と SVC トリガーの AF はパラメトリックで開く', () => {
     expect(realAnatomySupports('avnrt')).toBe(true);
     expect(realAnatomySupports('af', { afType: 'pv' })).toBe(true);
     expect(realAnatomySupports('af', { afType: 'pvSvc' })).toBe(false);
-    expect(realAnatomySupports('afl_cti')).toBe(false);
+    expect(realAnatomySupports('afl_cti')).toBe(true);
+    expect(realAnatomySupports('afl_cti_cw')).toBe(false);
   });
+
+  it('通常型 AFL（反時計回り）：右房を拡大した形で CTI は 20 mm 以上。CS 口からのバーストで反時計回りの粗動（周期 220〜270 ms）、CTI の線で根治', () => {
+    const m = realAnatomyModel('afl')!;
+    expect(m.anatomy.ctiLengthMm).toBeGreaterThan(20);
+    const sc = SCENARIOS.afl_cti;
+    const e0 = new SimulationEngine(m); sc.setupSubstrate(e0);
+    const r = tryInduce(e0, sc, { observeMs: 1000 });
+    expect(r.induced).toBe(true);
+    const cl = r.engine.rhythm.currentCycleLength(r.engine.time)!;
+    expect(cl).toBeGreaterThan(220); expect(cl).toBeLessThan(270);
+    expect(flutterDirection(r.engine)).toBe('ccw');
+    const e = new SimulationEngine(m); sc.setupSubstrate(e);
+    applyStandardAblation(e, 'afl_cti', { energy: 'rf', powerW: 40, durationS: 45, spacingMm: 4 });
+    expect(verifyCure(e, sc, { observeMs: 1000 }).every((c) => c.ok)).toBe(true);
+  }, 300_000);
 
   it('AF（PV トリガー）：標準の PVI（PV の領域と LA 本体の境目を焼く）で 4 本とも隔離される', () => {
     const e = new SimulationEngine(model);

@@ -3,6 +3,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 src, out = sys.argv[1], sys.argv[2]
 d = np.load(src)
+CS_SEPTAL_MM = 18
+CS_RADIUS_MM = 4.0
 PLANES = {'LA': {7, 12, 13, 14, 15}, 'RA': {8, 16, 17}}
 res = {}
 def clean(pos, faces):
@@ -38,11 +40,17 @@ for ch in ['LA', 'RA']:
     faces = faces[keep]
     extra = {}
     if ch == 'RA':
-        # CS 口：RA の中心から ORIENT.csOs の向きに最も近い頂点のまわり（半径 5 mm）を開ける（このデータには CS がない）
-        c = pos.mean(0); dvec = np.array([0.78, -0.58, -0.22]); dvec /= np.linalg.norm(dvec)
-        q = (pos - c); q /= np.linalg.norm(q, axis=1)[:, None]
-        v0 = int(np.argmax(q @ dvec))
-        hole = np.linalg.norm(pos - pos[v0], axis=1) < 5.0
+        # CS 口（このデータには CS がない）：三尖弁輪の口と IVC の口の間（IVC 寄り 55 %）から中隔側（+x）へ CS_SEPTAL_MM ずらした点に
+        # 最も近い頂点のまわり（半径 5 mm）を開ける。三尖弁輪の中隔側の後ろ・Eustachian 稜の前（仮定値）
+        tmp_pos, tmp_faces, tmp_used = clean(pos, faces)
+        loops0 = boundary_loops(tmp_faces)
+        cent = [tmp_pos[l].mean(0) for l in loops0]
+        size = [len(l) for l in loops0]
+        tv = cent[int(np.argmax(size))]
+        ivc = min((c for i, c in enumerate(cent) if i != int(np.argmax(size))), key=lambda c: c[1])
+        target = tv * 0.35 + ivc * 0.65 + np.array([CS_SEPTAL_MM, 0, 0])
+        v0 = int(np.argmin(np.linalg.norm(pos - target, axis=1)))
+        hole = np.linalg.norm(pos - pos[v0], axis=1) < CS_RADIUS_MM
         faces = faces[hole[faces].sum(1) < 1]
         extra['csOsCenter'] = pos[v0].tolist()
     pos2, faces2, used = clean(pos, faces)

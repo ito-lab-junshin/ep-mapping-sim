@@ -89,7 +89,7 @@ export function ControlPanel() {
       </label>
       {s.anatomySource === 'ct' && (
         <p className="note">
-          {realAnatomySupports(s.arrhythmia, s.caseOptions[s.arrhythmia]) ? '' : 'この症例（通常型 AFL・SVC トリガーの AF）は実形状に未対応のため、パラメトリックの形で開いています。'}
+          {realAnatomySupports(s.arrhythmia, s.caseOptions[s.arrhythmia]) ? '' : 'この症例（時計回りの通常型 AFL・SVC トリガーの AF）は実形状に未対応のため、パラメトリックの形で開いています。'}
           {REAL_ANATOMY.attribution}。試験版：CS 口は形から推定して開けた穴、左心耳は口で閉じています。
         </p>
       )}

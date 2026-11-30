@@ -53,6 +53,14 @@ export function pvRingPoints(e: SimulationEngine, pv: (typeof PV_NAMES)[number],
 
 /** CTI の線の点（三尖弁輪 → IVC の口、その先 IVC の中まで） */
 export function ctiLinePoints(e: SimulationEngine, spacingMm = 4): Vec3[] {
+  const chord = ctiChordPoints(e, spacingMm);
+  if (e.model.source !== 'gltf') return chord;
+  // 実形状：CTI の上で点が跳ぶ（間隔の 1.8 倍を超える）ときは、表面の最短経路をたどる
+  const jump = chord.slice(1).some((p, i) => Math.hypot(p.x - chord[i].x, p.y - chord[i].y, p.z - chord[i].z) > spacingMm * 1.8);
+  return jump ? ctiPathPoints(e, spacingMm) : chord;
+}
+
+function ctiChordPoints(e: SimulationEngine, spacingMm: number): Vec3[] {
   const a = e.model.anatomy.anchors, p = a.ctiTv.point, q = a.ctiIvc.point;
   const cti: number[] = [];
   e.mesh.regionOfVertex.forEach((r, v) => { if (r === REGION_ID.cti) cti.push(v); });
@@ -142,5 +150,49 @@ function pvAntrumRing(e: SimulationEngine, pv: (typeof PV_NAMES)[number], spacin
     cur = left.splice(bi, 1)[0];
     out.push(cur);
   }
+  return out;
+}
+
+/**
+ * 実形状の CTI の線：三尖弁輪の端（ctiTv）から IVC の口（ctiIvc）まで、RA の表面に沿った最短経路（Dijkstra）を
+ * spacingMm ごとに区切る。最後に IVC の領域の最寄りの頂点を足す（線の端を IVC まで届かせる）。
+ * 直線を CTI の領域へ近づける方法では、くぼんだ CTI の上で点が 8 mm 跳び、浮腫が引くと隙間が残った
+ */
+function ctiPathPoints(e: SimulationEngine, spacingMm: number): Vec3[] {
+  const m = e.mesh, P = m.positions, nb = m.neighbors, ra = m.parts![1];
+  const a = e.model.anatomy.anchors, src = a.ctiTv.vertex, dst = a.ctiIvc.vertex;
+  const n = P.length / 3, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);
+  const inRa = (v: number) => v >= ra.vertexStart && v < ra.vertexStart + ra.vertexCount;
+  const len = (u: number, v: number) => Math.hypot(P[3 * u] - P[3 * v], P[3 * u + 1] - P[3 * v + 1], P[3 * u + 2] - P[3 * v + 2]);
+  dist[src] = 0;
+  const open = new Set<number>([src]);
+  while (open.size) {
+    let v = -1, best = Infinity;
+    for (const u of open) if (dist[u] < best) { best = dist[u]; v = u; }
+    open.delete(v);
+    if (v === dst) break;
+    for (const u of nb[v]) {
+      if (!inRa(u)) continue;
+      const d = dist[v] + len(v, u);
+      if (d < dist[u]) { dist[u] = d; prev[u] = v; open.add(u); }
+    }
+  }
+  const path: number[] = [];
+  for (let v = dst; v >= 0; v = prev[v]) path.unshift(v);
+  const pt = (v: number): Vec3 => ({ x: P[3 * v], y: P[3 * v + 1], z: P[3 * v + 2] });
+  const out: Vec3[] = [pt(path[0])];
+  let acc = 0;
+  for (let i = 1; i < path.length; i++) {
+    acc += len(path[i - 1], path[i]);
+    if (acc >= spacingMm || i === path.length - 1) { out.push(pt(path[i])); acc = 0; }
+  }
+  // IVC の領域の最寄りの頂点
+  let iv = -1, bd = Infinity;
+  for (let v = ra.vertexStart; v < ra.vertexStart + ra.vertexCount; v++) {
+    if (m.regionOfVertex[v] !== REGION_ID.ivc) continue;
+    const d = len(v, dst);
+    if (d < bd) { bd = d; iv = v; }
+  }
+  if (iv >= 0) out.push(pt(iv));
   return out;
 }

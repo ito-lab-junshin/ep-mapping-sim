@@ -36,7 +36,7 @@ export function getEngine(id: ArrhythmiaId): SimulationEngine {
   if (!e) {
     const scenario = SCENARIOS[id];
     const st = useSim.getState();
-    const real = st.anatomySource === 'ct' && realAnatomySupports(id, st.caseOptions[id]) ? realAnatomyModel() : null;
+    const real = st.anatomySource === 'ct' && realAnatomySupports(id, st.caseOptions[id]) ? realAnatomyModel(scenario.anatomy === 'aflRemodeled' ? 'afl' : 'base') : null;
     e = new SimulationEngine(real ?? loadParametricSync(scenario.anatomy));
     scenario.setupSubstrate(e, useSim.getState().caseOptions[id]);
     engines.set(id, e);
