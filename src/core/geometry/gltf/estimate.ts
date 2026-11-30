@@ -5,6 +5,7 @@ import type { RawMesh } from '../parametric/meshOps';
 import { PV_NAMES, PV_OSTIUM, PV_SLEEVE, REGION_ID, type PvName, type RegionName } from '../regions';
 import { boundaryLoops, fitRing, pca } from './meshTopology';
 import { buildNeighbors } from '../buildNeighbors';
+import { pvGeodesic } from './pvGeodesic';
 import type { AnchorName } from './labels';
 
 /**
@@ -19,6 +20,9 @@ import type { AnchorName } from './labels';
  */
 
 interface Ring { vertices: number[]; center: Vec3; axis: Vec3; radius: number }
+
+/** 軸に沿った推定の付け根がこれより深い PV があれば、測地距離の推定に切り替える mm（仮定値） */
+export const GEODESIC_SWITCH_MM = 25;
 
 /** 推定の結果：領域と、推定の途中で決めた解剖の目印（頂点） */
 export interface Estimate { region: Uint8Array; anchors: Partial<Record<AnchorName, number>> }
@@ -77,21 +81,35 @@ export function estimateRegions(positions: Float32Array, indices: Uint32Array, l
     if (s.length !== 2) throw new Error('PV を左右 2 本ずつに分けられません。ラベル JSON で与えてください');
     named.set(`${side}SPV` as PvName, s[0]); named.set(`${side}IPV` as PvName, s[1]);
   }
-  const pvInfo = PV_NAMES.map((name) => {
-    const ring = named.get(name)!;
-    const od = tubeDepth(ring);
-    return { name, ring, ostium: sub(ring.center, scale(ring.axis, od)), radius: ring.radius };
-  });
+  // PV：まず管の軸に沿って付け根を推定する（パラメトリックのようなまっすぐな管）。どれかの PV で付け根が
+  // GEODESIC_SWITCH_MM より深い（管が曲がっている・長い。実形状）ときは、口の縁からの測地距離で推定する（pvGeodesic.ts）
+  const axial = PV_NAMES.map((name) => { const ring = named.get(name)!; return { name, ring, od: tubeDepth(ring) }; });
   const tube = new Set<number>();
-  for (const v of laAll) {
-    const p = pt(v);
-    let best: (typeof pvInfo)[number] | null = null, bestA = 0, bestRel = 1.9;
-    for (const pv of pvInfo) {
-      const a = dot(sub(p, pv.ostium), pv.ring.axis);
-      const rel = radial({ center: pv.ostium, axis: pv.ring.axis }, p) / pv.radius;
-      if (a > -3 && rel < bestRel) { best = pv; bestA = a; bestRel = rel; }
+  let pvInfo: { name: PvName; ring: Ring; ostium: Vec3; radius: number }[];
+  if (axial.every((a) => a.od <= GEODESIC_SWITCH_MM)) {
+    pvInfo = axial.map(({ name, ring, od }) => ({ name, ring, ostium: sub(ring.center, scale(ring.axis, od)), radius: ring.radius }));
+    for (const v of laAll) {
+      const p = pt(v);
+      let best: (typeof pvInfo)[number] | null = null, bestA = 0, bestRel = 1.9;
+      for (const pv of pvInfo) {
+        const a = dot(sub(p, pv.ostium), pv.ring.axis);
+        const rel = radial({ center: pv.ostium, axis: pv.ring.axis }, p) / pv.radius;
+        if (a > -3 && rel < bestRel) { best = pv; bestA = a; bestRel = rel; }
+      }
+      if (best) { region[v] = REGION_ID[bestA > 1 ? PV_SLEEVE[best.name] : PV_OSTIUM[best.name]]; tube.add(v); }
     }
-    if (best) { region[v] = REGION_ID[bestA > 1 ? PV_SLEEVE[best.name] : PV_OSTIUM[best.name]]; tube.add(v); }
+  } else {
+    const geo = pvGeodesic(positions, indices, laAll, PV_NAMES.map((name) => ({ name, vertices: named.get(name)!.vertices, radius: named.get(name)!.radius })));
+    pvInfo = PV_NAMES.map((name, k) => ({ name, ring: named.get(name)!, ostium: geo.ostiumCenter[k], radius: named.get(name)!.radius }));
+    for (const v of laAll) {
+      const k = geo.owner[v];
+      if (k < 0) continue;
+      const d = geo.dist[v], od = geo.ostiumDepth[k];
+      if (d < od + 1) region[v] = REGION_ID[PV_SLEEVE[pvInfo[k].name]];
+      else if (d < od + 3) region[v] = REGION_ID[PV_OSTIUM[pvInfo[k].name]];
+      else continue;
+      tube.add(v);
+    }
   }
   const laBody = laAll.filter((v) => !tube.has(v));
   const box = (vs: number[]) => {

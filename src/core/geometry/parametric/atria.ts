@@ -78,7 +78,11 @@ export interface BiatrialAnatomy {
   lines: { crista: Vec3[]; eustachian: Vec3[] };
 }
 
-export interface BiatrialModel { mesh: SurfaceMesh; anatomy: BiatrialAnatomy; dimensions: AnatomyDimensions }
+export interface BiatrialModel {
+  mesh: SurfaceMesh; anatomy: BiatrialAnatomy; dimensions: AnatomyDimensions;
+  /** 形の出どころ：パラメトリック（既定）か glTF（実形状など） */
+  source?: 'parametric' | 'gltf';
+}
 
 /** 中心 c から方向 dir に進んで SDF の表面に当たる点 */
 function surfacePointAlong(f: Sdf, c: Vec3, dir: Vec3): Vec3 {

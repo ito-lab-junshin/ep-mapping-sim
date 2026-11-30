@@ -45,6 +45,8 @@ interface SimState {
   otherAtrium: 'translucent' | 'hidden';
   /** 3D の表面：リアル（なめらかな表示用メッシュ・グレー・陰影）かシンプル（計算用のメッシュのまま） */
   surfaceStyle: 'real' | 'simple';
+  /** 解剖モデル：パラメトリック（既定）か実形状（CT 由来、src/core/geometry/realAnatomy.ts） */
+  anatomySource: 'parametric' | 'ct';
   /** 収集モードで真の解剖を重ねて表示する（答え合わせ） */
   showTruth: boolean;
   /** 収集モードの形が変わるたびに増える */
@@ -100,6 +102,7 @@ interface SimState {
   setDragging: (d: boolean) => void;
   setOtherAtrium: (o: 'translucent' | 'hidden') => void;
   setSurfaceStyle: (s: 'real' | 'simple') => void;
+  setAnatomySourceRaw: (s: 'parametric' | 'ct') => void;
   setGapHint: (on: boolean) => void;
   requestView: (name: ViewPresetName) => void;
   setMapType: (t: MapType) => void;
@@ -143,6 +146,7 @@ export const useSim = create<SimState>((set) => ({
   dragging: false,
   otherAtrium: 'translucent',
   surfaceStyle: 'real',
+  anatomySource: 'parametric',
   showTruth: false,
   geometryVersion: 0,
   goalVersion: 0,
@@ -179,6 +183,7 @@ export const useSim = create<SimState>((set) => ({
   setDragging: (dragging) => set({ dragging }),
   setOtherAtrium: (otherAtrium) => set({ otherAtrium }),
   setSurfaceStyle: (surfaceStyle) => set({ surfaceStyle }),
+  setAnatomySourceRaw: (anatomySource) => set({ anatomySource }),
   setGapHint: (gapHint) => set({ gapHint }),
   requestView: (name) => set((s) => ({ viewPreset: { name, n: (s.viewPreset?.n ?? 0) + 1 } })),
   setMapType: (mapType) => set({ mapType }),

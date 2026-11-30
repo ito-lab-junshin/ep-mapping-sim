@@ -32,8 +32,13 @@ function rfAt(e: SimulationEngine, point: Vec3, p: AblationPlan) {
   if (e.ablation.start('rf') === null) finish(e);
 }
 
-/** PV 口の前庭部を一周する点（口から LA 側 2 mm、口の半径 + 3 mm） */
+/**
+ * PV 口の前庭部を一周する点。パラメトリックの形：口から LA 側 2 mm、口の半径 + 3 mm の輪。
+ * glTF の形（実形状）：PV の口の長さ・太さがまちまちなので、その PV の領域（口・スリーブ）から LA 側へ 3〜5 mm 離れた
+ * LA の頂点を、PV の軸のまわりの角度の順に並べ、spacingMm ごとに選ぶ（ほかの PV のほうが近い頂点は除く）
+ */
 export function pvRingPoints(e: SimulationEngine, pv: (typeof PV_NAMES)[number], spacingMm = 5): Vec3[] {
+  if (e.model.source === 'gltf') return pvAntrumRing(e, pv, spacingMm);
   const info = e.model.anatomy.la.pvs.find((x) => x.name === pv)!, f = info.frame, R = info.radius + 3;
   const n = Math.ceil((2 * Math.PI * R) / spacingMm);
   return Array.from({ length: n }, (_, k) => {
@@ -105,4 +110,37 @@ function applyPvOrOther(e: SimulationEngine, scenario: ArrhythmiaId, plan: Ablat
       break;
     }
   }
+}
+
+function pvAntrumRing(e: SimulationEngine, pv: (typeof PV_NAMES)[number], spacingMmIn: number): Vec3[] {
+  // 実形状の境目は曲がりくねるので、点の間隔を少し細かくする
+  const spacingMm = spacingMmIn * 0.75;
+  const P = e.mesh.positions, la = e.mesh.parts![0], nb = e.mesh.neighbors;
+  // PV の領域（付け根 + 2 mm まで）と LA 本体の境目：PV の領域に隣り合う、LA 本体の頂点（閉じた線になる）。
+  // 隣の PV との境（PV どうしの間の稜）は含まない → 隣り合う PV は、まとめて囲む輪になる
+  // 領域ラベル（隔離の判定と同じ）で決める：PV の口・スリーブのラベルが PV、それ以外（左心耳の口なども）が LA 本体
+  const names = e.mesh.regionNames, reg = e.mesh.regionOfVertex;
+  const pvOfLabel = (v: number) => { const r = names[reg[v]]; return r.endsWith('_sleeve') || r.endsWith('_ostium') ? r.slice(0, 4).toUpperCase() : null; };
+  const pts: Vec3[] = [];
+  for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
+    if (pvOfLabel(v)) continue;
+    let touch = false;
+    for (const u of nb[v]) if (pvOfLabel(u) === pv) { touch = true; break; }
+    if (touch) pts.push({ x: P[3 * v], y: P[3 * v + 1], z: P[3 * v + 2] });
+  }
+  // 帯の頂点をすべて覆うように、spacingMm ごとに選ぶ（並べ方に頼らない。隣の PV との間はその PV の帯が覆うので、
+  // 左右の PV をまとめて囲む輪になる）。選んだ点は、帯の中で隣どうしが近い順にたどる
+  const out: Vec3[] = [];
+  const left = [...pts];
+  let cur = left.shift()!;
+  out.push(cur);
+  while (left.length) {
+    for (let i = left.length - 1; i >= 0; i--) if (Math.hypot(left[i].x - cur.x, left[i].y - cur.y, left[i].z - cur.z) < spacingMm) left.splice(i, 1);
+    if (!left.length) break;
+    let bi = 0, bd = Infinity;
+    left.forEach((p, i) => { const d = Math.hypot(p.x - cur.x, p.y - cur.y, p.z - cur.z); if (d < bd) { bd = d; bi = i; } });
+    cur = left.splice(bi, 1)[0];
+    out.push(cur);
+  }
+  return out;
 }

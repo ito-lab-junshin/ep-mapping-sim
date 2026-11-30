@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { setAnatomySource } from './engine';
 import { useSim } from './store';
 import { SCENARIOS } from '../core/arrhythmia';
 import { defaultProtocol, type ProtocolConfig } from '../core/pacing/ProtocolSession';
@@ -26,6 +27,7 @@ export function readUrl() {
   if (ap && AP_SITE_IDS.includes(ap)) s.setCaseOptionsRaw('wpw', { apSite: ap, apHidden: q.get('aphide') === '1' });
   const aft = q.get('aftype') as AfType | null;
   if (aft && AF_TYPE_IDS.includes(aft)) s.setCaseOptionsRaw('af', { afType: aft });
+  if (q.get('anat') === 'ct') void setAnatomySource('ct');
   const kind = q.get('kind');
   if (kind === 'extrastimulus' || kind === 'burst') {
     const cfg = defaultProtocol(kind, (q.get('site') as PacingSite) ?? 'HRA') as unknown as Record<string, number | string | null>;
@@ -41,6 +43,7 @@ export function useUrlSync() {
   const arrhythmia = useSim((s) => s.arrhythmia);
   const protocol = useSim((s) => s.protocol);
   const options = useSim((s) => s.caseOptions[s.arrhythmia]);
+  const anatomy = useSim((s) => s.anatomySource);
   useEffect(() => {
     const q = new URLSearchParams();
     q.set('case', arrhythmia);
@@ -49,6 +52,7 @@ export function useUrlSync() {
       if (options.apHidden) q.set('aphide', '1');
     }
     if (arrhythmia === 'af' && options?.afType && options.afType !== 'pv') q.set('aftype', options.afType);
+    if (anatomy === 'ct') q.set('anat', 'ct');
     if (protocol) {
       q.set('kind', protocol.kind);
       q.set('site', protocol.site);
@@ -57,5 +61,5 @@ export function useUrlSync() {
       if (protocol.s3Ms !== null) q.set('s3', String(protocol.s3Ms));
     }
     window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`);
-  }, [arrhythmia, protocol, options]);
+  }, [arrhythmia, protocol, options, anatomy]);
 }

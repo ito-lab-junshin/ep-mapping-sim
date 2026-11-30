@@ -1,4 +1,6 @@
 import { CaseOptionsPanel } from './CaseOptionsPanel';
+import { setAnatomySource } from '../state/engine';
+import { REAL_ANATOMY, realAnatomySupports } from '../core/geometry/realAnatomy';
 import { SYSTEMS } from '../systems';
 import { SCENARIOS } from '../core/arrhythmia';
 import { useSim } from '../state/store';
@@ -79,6 +81,18 @@ export function ControlPanel() {
           <option value="hidden">表示しない</option>
         </select>
       </label>
+      <label>解剖モデル
+        <select value={s.anatomySource} onChange={(e) => { void setAnatomySource(e.target.value as 'parametric' | 'ct').catch((err) => alert(String(err))); }}>
+          <option value="parametric">パラメトリック（数式で作った形・既定）</option>
+          <option value="ct">実形状（CT・健康成人の平均の形・試験版）</option>
+        </select>
+      </label>
+      {s.anatomySource === 'ct' && (
+        <p className="note">
+          {realAnatomySupports(s.arrhythmia, s.caseOptions[s.arrhythmia]) ? '' : 'この症例（通常型 AFL・SVC トリガーの AF）は実形状に未対応のため、パラメトリックの形で開いています。'}
+          {REAL_ANATOMY.attribution}。試験版：CS 口は形から推定して開けた穴、左心耳は口で閉じています。
+        </p>
+      )}
       <label>表面
         <select value={s.surfaceStyle} onChange={(e) => s.setSurfaceStyle(e.target.value as 'real' | 'simple')}>
           <option value="real">リアル（なめらか・陰影）</option>

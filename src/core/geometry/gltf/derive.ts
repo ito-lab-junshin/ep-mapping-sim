@@ -204,6 +204,6 @@ export function deriveModel(m: LabeledBiatrialMesh, labels?: LabelFile): Biatria
   };
   const base = DIMENSION_SETS.normal;
   const dimensions = { ...base, label: m.name ?? 'glTF モデル', pv: { ...base.pv, sleeveLength } };
-  return { mesh, anatomy, dimensions };
+  return { mesh, anatomy, dimensions, source: 'gltf' };
 }
 

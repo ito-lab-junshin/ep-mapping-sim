@@ -4,13 +4,13 @@
 
 | ファイル | 出典 | ライセンス | 加工 | 追加日 |
 |---|---|---|---|---|
-| （まだない） | | | | |
+| `public/models/ct_average.glb`・`ct_average.labels.json` | Rodero C, Strocchi M, Marciniak M, ほか. Linking statistical shape models and simulated function in the healthy adult human heart. PLoS Comput Biol 2021;17(4):e1008851。データ：Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model（Zenodo、doi:10.5281/zenodo.4593739）の `average.tar.gz`（健康成人 20 例の CT から作った統計的形状モデルの平均の形、四面体メッシュ） | CC BY 4.0（Zenodo の記録で確認） | 四面体を 0.6 mm の格子に塗り、外とつながらない空洞のうち左房・右房の心筋（ラベル 3・4）に接するものを心房の内腔とし、ぼかした等値面（約 1.8 mm 間隔）を心房の表面にした。弁の面（7・8）と PV・SVC・IVC の口の面（12〜17）に接する所を穴にし、CS 口（データにない）は三尖弁輪と IVC の間の後中隔に半径 5 mm の穴を開けた。左心耳はデータで口（11）から先が除かれているため口で閉じ、閉じた面の頂点を `laa` とラベルした。座標はアプリの向き（IVC → SVC を頭側、RA → LA を左）にそろえ、LA の中心を (24, 2, −8) mm に移した。その他の領域は形から半自動で推定（`gltf/estimate.ts`）。作り方は `tools/anatomy/` | 2026-11-30 |
 
 ## 現在の解剖モデル
 
 - パラメトリック形状（`src/core/geometry/parametric`）：数式で生成したもので、外部のアセットは使っていない
-- glTF ローダ（Phase 7）は実装済み。使う公開モデルは別途選定する。選んだら、上の表にライセンス（CC BY など）と、
-  Blender での加工（切り出し・ポリゴン削減・LA／RA の分割・開口の切り抜き）と、領域ラベル JSON の作り方（半自動推定＋手直し）を書く
+- 実形状（試験版）：上の表の CT 由来の平均の形。「3D 表示」の「解剖モデル」で切り替える（`src/core/geometry/realAnatomy.ts`）。AVNRT・WPW（4 部位）・心房頻拍・AF（PV トリガー・持続性）で誘発・標準の通電・根治判定を確かめた。通常型 AFL と SVC トリガーの AF は未対応（パラメトリックで開く）
+- 候補として確かめたほかのデータ（未使用）：Strocchi M ら 2020（PLoS One、心不全 24 例の 4 腔、Zenodo doi:10.5281/zenodo.3890034、CC BY 4.0、1 例 約 1 GB）、BodyParts3D（DBCLS、CC BY 4.0）
 
 ## glTF のモデルを用意するときの決まり
 

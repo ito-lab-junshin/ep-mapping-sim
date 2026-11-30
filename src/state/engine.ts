@@ -6,6 +6,7 @@ import type { ApSite } from '../core/params';
 import { AP_SITE_QUESTION } from '../core/arrhythmia/wpw';
 import { SimulationEngine } from '../core/sim/SimulationEngine';
 import { loadParametricSync } from '../core/geometry/ChamberLoader';
+import { loadRealAnatomy, realAnatomyModel, realAnatomySupports } from '../core/geometry/realAnatomy';
 import type { Placement } from '../core/catheter/placement';
 import type { CatheterSpec } from '../core/catheter/catalog';
 import type { SystemTheme } from '../systems';
@@ -34,7 +35,9 @@ export function getEngine(id: ArrhythmiaId): SimulationEngine {
   let e = engines.get(id);
   if (!e) {
     const scenario = SCENARIOS[id];
-    e = new SimulationEngine(loadParametricSync(scenario.anatomy));
+    const st = useSim.getState();
+    const real = st.anatomySource === 'ct' && realAnatomySupports(id, st.caseOptions[id]) ? realAnatomyModel() : null;
+    e = new SimulationEngine(real ?? loadParametricSync(scenario.anatomy));
     scenario.setupSubstrate(e, useSim.getState().caseOptions[id]);
     engines.set(id, e);
   }
@@ -48,6 +51,19 @@ export function getEngine(id: ArrhythmiaId): SimulationEngine {
 export function useEngine(): SimulationEngine {
   useSim((s) => s.caseVersion);
   return getEngine(useSim((s) => s.arrhythmia));
+}
+
+/**
+ * 解剖モデルを切り替える（実形状は初回に public/models から読み込む）。全症例を作り直す（病変・取得点・刺激・ゴールは消える）
+ */
+export async function setAnatomySource(src: 'parametric' | 'ct') {
+  if (src === 'ct') await loadRealAnatomy(import.meta.env.BASE_URL);
+  stopProtocol();
+  engines.clear();
+  const s = useSim.getState();
+  s.setAnatomySourceRaw(src);
+  s.bumpCase(); s.bumpGeometry(); s.bumpPlacement(); s.bumpMap(src === 'ct' ? '実形状の解剖モデルに切り替えました' : 'パラメトリックの解剖モデルに切り替えました');
+  s.setCureChecks(null);
 }
 
 /** 症例を最初の状態に戻す（病変・取得点・刺激を消す） */
