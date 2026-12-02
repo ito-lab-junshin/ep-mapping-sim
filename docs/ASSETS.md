@@ -9,7 +9,7 @@
 ## 現在の解剖モデル
 
 - パラメトリック形状（`src/core/geometry/parametric`）：数式で生成したもので、外部のアセットは使っていない
-- 実形状（試験版）：上の表の CT 由来の平均の形。「3D 表示」の「解剖モデル」で切り替える（`src/core/geometry/realAnatomy.ts`）。AVNRT・WPW（4 部位）・心房頻拍・AF（PV トリガー・持続性）・通常型 AFL（反時計回り。右房を重心から 1.35 倍に拡大した形 `REAL_AFL_RA`）で誘発・標準の通電・根治判定を確かめた。時計回りの AFL と SVC トリガーの AF は未対応（パラメトリックで開く）
+- 実形状（試験版）：上の表の CT 由来の平均の形。「3D 表示」の「解剖モデル」で切り替える（`src/core/geometry/realAnatomy.ts`）。AVNRT・WPW（4 部位）・心房頻拍・AF（PV トリガー・持続性）・通常型 AFL（反時計回り・時計回り。右房を重心から 1.35 倍に拡大した形 `REAL_AFL_RA`）で誘発・標準の通電・根治判定を確かめた。SVC トリガーの AF は未対応（パラメトリックで開く）
 - 候補として確かめたほかのデータ（未使用）：Strocchi M ら 2020（PLoS One、心不全 24 例の 4 腔、Zenodo doi:10.5281/zenodo.3890034、CC BY 4.0、1 例 約 1 GB）、BodyParts3D（DBCLS、CC BY 4.0）
 
 ## glTF のモデルを用意するときの決まり

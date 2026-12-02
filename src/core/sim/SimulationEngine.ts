@@ -25,8 +25,12 @@ export interface EngineOptions {
 const ECG_LEADS: EcgLead[] = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 
 /** 刺激部位（docs/DESIGN.md §5.6） */
-/** 実形状の低位外側 RA：CTI の弁輪側の端からの距離 mm（パラメトリックの同じ部位の距離に合わせた仮定値） */
-export const LOW_LATERAL_RA_CTI_MM = 29;
+/**
+ * 実形状の低位外側 RA：CTI の弁輪側の端（ctiTv）と IVC 側の端（ctiIvc）からの距離 mm。仮定値（教育用近似）。
+ * 右房を拡大した実形状で、この 2 つの距離が 17〜30 mm・10〜34 mm の RA 体部からのバースト（300 → 200 ms）で
+ * 時計回りの粗動が誘発された。その中ほどに置く（ctiTv から 29 mm・IVC から 40 mm では誘発されなかった）
+ */
+export const LOW_LATERAL_RA_CTI_MM = { tv: 25, ivc: 22 };
 
 export type PacingSite = 'HRA' | 'CS_PROX' | 'CS_DIST' | 'CS_OS' | 'LOW_LATERAL_RA' | 'HALO_DIST' | 'ABL' | 'CIRC' | 'RV' | 'PARA_HIS_HIGH' | 'PARA_HIS_LOW';
 
@@ -347,7 +351,7 @@ export class SimulationEngine {
         // RA 側壁の下部（分界稜より前方、IVC より上）
         const p = add(a.ra.center, scale(norm({ x: -1, y: -0.55, z: 0.35 }), 60));
         if (this.model.source !== 'gltf') return { kind: 'atrium', vertex: this.query.closestPoint(p).vertex };
-        // 実形状：同じ向きのうち、CTI の弁輪側の端から LOW_LATERAL_RA_CTI_MM の距離にある RA の体部の頂点
+        // 実形状：同じ向きのうち、CTI の両端から LOW_LATERAL_RA_CTI_MM の距離にある RA の体部の頂点
         // （形の大きさによらず、CTI の側壁側のすぐ外になるように。パラメトリックではこの距離が約 29 mm）
         return { kind: 'atrium', vertex: this.lowLateralRaGltf(p) };
       }
@@ -356,14 +360,15 @@ export class SimulationEngine {
   }
 
   private lowLateralRaGltf(toward: Vec3): number {
-    const a = this.model.anatomy, P = this.mesh.positions, ra = this.mesh.parts![1], tv = a.anchors.ctiTv.point;
+    const a = this.model.anatomy, P = this.mesh.positions, ra = this.mesh.parts![1], tv = a.anchors.ctiTv.point, iv = a.anchors.ctiIvc.point;
     const body = this.mesh.regionNames.indexOf('ra_body');
     let best = -1, bd = Infinity;
     for (let v = ra.vertexStart; v < ra.vertexStart + ra.vertexCount; v++) {
       if (this.mesh.regionOfVertex[v] !== body) continue;
       const q = { x: P[3 * v], y: P[3 * v + 1], z: P[3 * v + 2] };
       const dTv = Math.hypot(q.x - tv.x, q.y - tv.y, q.z - tv.z);
-      const score = Math.abs(dTv - LOW_LATERAL_RA_CTI_MM) * 3 + Math.hypot(q.x - toward.x, q.y - toward.y, q.z - toward.z) * 0.2;
+      const dIvc = Math.hypot(q.x - iv.x, q.y - iv.y, q.z - iv.z);
+      const score = (Math.abs(dTv - LOW_LATERAL_RA_CTI_MM.tv) + Math.abs(dIvc - LOW_LATERAL_RA_CTI_MM.ivc)) * 3 + Math.hypot(q.x - toward.x, q.y - toward.y, q.z - toward.z) * 0.2;
       if (score < bd) { bd = score; best = v; }
     }
     return best;

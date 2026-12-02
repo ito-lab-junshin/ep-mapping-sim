@@ -25,12 +25,12 @@ describe('実形状の解剖モデル（試験版）', () => {
     expect(Array.from(e.ca.tissue.lastActivation).every((t) => t >= t0)).toBe(true);
   });
 
-  it('対応する症例：時計回りの AFL と SVC トリガーの AF はパラメトリックで開く', () => {
+  it('対応する症例：SVC トリガーの AF はパラメトリックで開く', () => {
     expect(realAnatomySupports('avnrt')).toBe(true);
     expect(realAnatomySupports('af', { afType: 'pv' })).toBe(true);
     expect(realAnatomySupports('af', { afType: 'pvSvc' })).toBe(false);
     expect(realAnatomySupports('afl_cti')).toBe(true);
-    expect(realAnatomySupports('afl_cti_cw')).toBe(false);
+    expect(realAnatomySupports('afl_cti_cw')).toBe(true);
   });
 
   it('通常型 AFL（反時計回り）：右房を拡大した形で CTI は 20 mm 以上。CS 口からのバーストで反時計回りの粗動（周期 220〜270 ms）、CTI の線で根治', () => {
@@ -54,6 +54,18 @@ describe('実形状の解剖モデル（試験版）', () => {
     applyStandardAblation(e, 'af', { energy: 'rf', powerW: 35, durationS: 30, spacingMm: 4 });
     expect(isolatedPvs(e).sort()).toEqual(['LIPV', 'LSPV', 'RIPV', 'RSPV']);
   }, 120_000);
+
+  it('通常型 AFL（時計回り）：低位外側 RA からのバーストで時計回りの粗動、CTI の線で根治', () => {
+    const m = realAnatomyModel('afl')!;
+    const sc = SCENARIOS.afl_cti_cw;
+    const e0 = new SimulationEngine(m); sc.setupSubstrate(e0);
+    const r = tryInduce(e0, sc, { observeMs: 1000 });
+    expect(r.induced).toBe(true);
+    expect(flutterDirection(r.engine)).toBe('cw');
+    const e = new SimulationEngine(m); sc.setupSubstrate(e);
+    applyStandardAblation(e, 'afl_cti_cw', { energy: 'rf', powerW: 40, durationS: 45, spacingMm: 4 });
+    expect(verifyCure(e, sc, { observeMs: 1000 }).every((c) => c.ok)).toBe(true);
+  }, 300_000);
 
   it('AVNRT：誘発でき、遅伝導路の通電で根治する', () => {
     const sc = SCENARIOS.avnrt;

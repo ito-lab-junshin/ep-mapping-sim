@@ -72,13 +72,11 @@ export async function loadRealAnatomy(baseUrl: string): Promise<BiatrialModel> {
 }
 
 /**
- * 実形状で確かめた症例（誘発・標準の通電・根治判定）。通常型 AFL（反時計回り）は右房を拡大した形（REAL_AFL_RA）で使う。
+ * 実形状で確かめた症例（誘発・標準の通電・根治判定）。通常型 AFL（反時計回り・時計回り）は右房を拡大した形（REAL_AFL_RA）で使う。
  * それ以外は実形状を選んでもパラメトリックの形で開く：
- *  - 通常型 AFL の時計回り：低位外側 RA からのバーストで誘発されない（推定した Eustachian 稜の領域が小さく、IVC の後ろを回る道が残る）
  *  - AF の SVC トリガー：このデータの SVC の管が短く、SVC のスリーブ・隔離を置けない
  */
 export function realAnatomySupports(id: ArrhythmiaId, options: CaseOptions = {}): boolean {
-  if (id === 'afl_cti_cw') return false;
   if (id === 'af' && options.afType === 'pvSvc') return false;
   return true;
 }

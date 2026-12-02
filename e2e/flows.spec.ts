@@ -242,14 +242,15 @@ test('3D の表面：リアル（なめらかな表示用メッシュ）とシ�
   expectNoErrors(o);
 });
 
-test('解剖モデル：実形状（CT・平均の形）に切り替えられ、出典を表示する。時計回りの AFL はパラメトリックで開く', async ({ page }) => {
+test('解剖モデル：実形状（CT・平均の形）に切り替えられ、出典を表示する。SVC トリガーの AF はパラメトリックで開く', async ({ page }) => {
   const o = await open(page, 'case=avnrt');
   await select(page, '解剖モデル').selectOption('ct');
   await expect(page.locator('.panel')).toContainText('Rodero C ら', { timeout: 20_000 });
   await expect(page).toHaveURL(/anat=ct/);
   await page.evaluate(() => { const ep = (window as any).__ep; ep.place('abl', { anchor: 'slowPathway' }); ep.advance(1500); ep.acquire(); });
   expect((await state(page)).points).toBe(1);
-  await chooseCase(page, 'afl_cti_cw');
+  await chooseCase(page, 'af');
+  await select(page, 'AF の型').selectOption('pvSvc');
   await expect(page.locator('.panel')).toContainText('実形状に未対応のため、パラメトリックの形で開いています');
   await select(page, '解剖モデル').selectOption('parametric');
   await expect(page.locator('.panel')).not.toContainText('Rodero C ら');
