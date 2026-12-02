@@ -125,19 +125,20 @@ function pvAntrumRing(e: SimulationEngine, pv: (typeof PV_NAMES)[number], spacin
   const spacingMm = spacingMmIn * 0.75;
   const P = e.mesh.positions, la = e.mesh.parts![0], nb = e.mesh.neighbors;
   // PV の領域（付け根 + 2 mm まで）と LA 本体の境目：PV の領域に隣り合う、LA 本体の頂点（閉じた線になる）。
-  // 隣の PV との境（PV どうしの間の稜）は含まない → 隣り合う PV は、まとめて囲む輪になる
+  // 隣の PV との境（PV どうしの間の稜）は、この PV の側の頂点を含める → PV を 1 本ずつ隔離する輪になる
   // 領域ラベル（隔離の判定と同じ）で決める：PV の口・スリーブのラベルが PV、それ以外（左心耳の口なども）が LA 本体
   const names = e.mesh.regionNames, reg = e.mesh.regionOfVertex;
   const pvOfLabel = (v: number) => { const r = names[reg[v]]; return r.endsWith('_sleeve') || r.endsWith('_ostium') ? r.slice(0, 4).toUpperCase() : null; };
   const pts: Vec3[] = [];
   for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
-    if (pvOfLabel(v)) continue;
+    const own = pvOfLabel(v);
     let touch = false;
-    for (const u of nb[v]) if (pvOfLabel(u) === pv) { touch = true; break; }
+    if (!own) { for (const u of nb[v]) if (pvOfLabel(u) === pv) { touch = true; break; } }
+    // 隣の PV との間の稜：この PV の領域のうち、隣の PV の領域に接する頂点（1 本ずつ隔離できるように）
+    else if (own === pv) { for (const u of nb[v]) { const o = pvOfLabel(u); if (o && o !== pv) { touch = true; break; } } }
     if (touch) pts.push({ x: P[3 * v], y: P[3 * v + 1], z: P[3 * v + 2] });
   }
-  // 帯の頂点をすべて覆うように、spacingMm ごとに選ぶ（並べ方に頼らない。隣の PV との間はその PV の帯が覆うので、
-  // 左右の PV をまとめて囲む輪になる）。選んだ点は、帯の中で隣どうしが近い順にたどる
+  // 帯の頂点をすべて覆うように、spacingMm ごとに選ぶ（並べ方に頼らない）。選んだ点は、帯の中で隣どうしが近い順にたどる
   const out: Vec3[] = [];
   const left = [...pts];
   let cur = left.shift()!;
@@ -181,10 +182,14 @@ function ctiPathPoints(e: SimulationEngine, spacingMm: number): Vec3[] {
   for (let v = dst; v >= 0; v = prev[v]) path.unshift(v);
   const pt = (v: number): Vec3 => ({ x: P[3 * v], y: P[3 * v + 1], z: P[3 * v + 2] });
   const out: Vec3[] = [pt(path[0])];
+  // 間隔が spacingMm を越えないように、越える手前の頂点で区切る（越えた頂点で区切ると、辺の長さ（約 2 mm）だけ間隔が広がり、
+  // 浮腫が引いた後に三尖弁輪の側（壁が厚い）で隙間が残った）
   let acc = 0;
   for (let i = 1; i < path.length; i++) {
-    acc += len(path[i - 1], path[i]);
-    if (acc >= spacingMm || i === path.length - 1) { out.push(pt(path[i])); acc = 0; }
+    const step = len(path[i - 1], path[i]);
+    if (acc > 0 && acc + step > spacingMm) { out.push(pt(path[i - 1])); acc = 0; }
+    acc += step;
+    if (i === path.length - 1) out.push(pt(path[i]));
   }
   // IVC の領域の最寄りの頂点
   let iv = -1, bd = Infinity;

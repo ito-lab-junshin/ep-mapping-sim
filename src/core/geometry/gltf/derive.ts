@@ -5,7 +5,7 @@ import { DIMENSION_SETS, LAYOUT } from '../parametric/dimensions';
 import { add, cross, dist, dot, norm, scale, sub, v3 } from '../parametric/sdf';
 import type { Opening, RawMesh } from '../parametric/meshOps';
 import { buildNeighbors } from '../buildNeighbors';
-import { PV_NAMES, PV_SLEEVE, REGIONS, REGION_ID, type RegionName } from '../regions';
+import { PV_NAMES, PV_OSTIUM, PV_SLEEVE, REGIONS, REGION_ID, type RegionName } from '../regions';
 import { CONDUCTION } from '../../params';
 import { boundaryLoops, fitRing, pca } from './meshTopology';
 import type { AnchorName, LabelFile } from './labels';
@@ -95,13 +95,27 @@ export function deriveModel(m: LabeledBiatrialMesh, labels?: LabelFile): Biatria
   const svc = opening(svcLoop, 'svc'), ivc = opening(ivcLoop, 'ivc');
 
   // ── PV
+  // 口（ostium）：スリーブの付け根の輪（スリーブと、口のラベル・LA 本体との境目）の重心。軸：口から PV の先（開口）への向き。
+  // 開口の向きから口までまっすぐ戻ると、曲がった PV（実形状の RSPV など）では口が PV の外（中隔）になり、
+  // 環状カテーテルを PV に入れられなかった（実形状のチュートリアルの通し確認で発見）
+  const nbs = buildNeighbors(n, indices);
+  const pvIds = new Set(PV_NAMES.flatMap((p) => [REGION_ID[PV_SLEEVE[p]], REGION_ID[PV_OSTIUM[p]]]));
   const pvs: PvInfo[] = PV_NAMES.map((pvName) => {
     const sleeve = ofRegion(PV_SLEEVE[pvName]);
     const end = need(findLoop('LA', [PV_SLEEVE[pvName]], () => undefined), `${pvName} の開口`);
-    const axis = end.axis;
-    const depth = (v: number) => dot(sub(end.center, pt(v)), axis);
-    const deepest = sleeve.length ? Math.max(...sleeve.map(depth)) : 10;
-    const ostium = sub(end.center, scale(axis, deepest + 1));
+    // スリーブの付け根：スリーブの頂点のうち、その PV の口のラベルか PV 以外に接するもの（隣の PV との境は除く）
+    const os = REGION_ID[PV_OSTIUM[pvName]];
+    const rimPts = sleeve.filter((v) => [...nbs[v]].some((u) => region[u] === os || !pvIds.has(region[u]))).map(pt);
+    let axis = end.axis, ostium: Vec3;
+    if (rimPts.length >= 6) {
+      ostium = pca(rimPts).center;
+      const d = sub(end.center, ostium);
+      if (dot(d, end.axis) > 1) axis = norm(d);
+    } else {
+      const depth = (v: number) => dot(sub(end.center, pt(v)), axis);
+      const deepest = sleeve.length ? Math.max(...sleeve.map(depth)) : 10;
+      ostium = sub(end.center, scale(axis, deepest + 1));
+    }
     let u = sub(v3(0, 1, 0), scale(axis, axis.y));
     u = norm(u);
     const vv = cross(axis, u);

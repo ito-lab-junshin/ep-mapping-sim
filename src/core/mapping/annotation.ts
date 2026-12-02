@@ -19,9 +19,12 @@ export function indexAt(buf: SampleBuffer, t: number, now: number, sampleMs: num
  * 基準チャンネルの興奮時刻を新しい順に返す。
  * 振幅ではなく傾き |dV/dt| の局所最大で取る：CS などの基準チャンネルには心室の遠隔電位（鈍く大きい）が
  * 乗るため、振幅で取ると V を拾ってしまう。鋭い局所の A は傾きが大きいので確実に区別できる。
- * minGapMs 以内の山は 1 つにまとめ、全体の最大の 40 % 未満の山は捨てる。
+ * minGapMs 以内の山は 1 つにまとめ、近く（± 約 localMs）の最大の 40 % 未満の山は捨てる。
+ * しきい値を記録全体の最大で決めると、刺激のアーチファクト（全チャンネルに乗る鋭い山）が記録に残っているあいだ、
+ * 刺激を止めた後の頻拍の A がしきい値を下回り、基準の拍が見つからなかった（実形状のチュートリアルの通し確認で発見）。
+ * 興奮のない区間の小さな揺れを拾わないよう、全体の最大の 10 % を下限にする。
  */
-export function referenceBeats(buf: SampleBuffer, now: number, sampleMs: number, minGapMs = 150): number[] {
+export function referenceBeats(buf: SampleBuffer, now: number, sampleMs: number, minGapMs = 150, localMs = 1000): number[] {
   const n = buf.length;
   if (n < 2) return [];
   const slope = new Float32Array(n);
@@ -31,12 +34,22 @@ export function referenceBeats(buf: SampleBuffer, now: number, sampleMs: number,
     if (slope[i] > max) max = slope[i];
   }
   if (max <= 0) return [];
-  const thr = max * 0.4;
+  // ブロック（localMs / 2）ごとの最大 → 前後 2 ブロックの最大を、その付近の最大とする
+  const block = Math.max(1, Math.round(localMs / 2 / sampleMs));
+  const nb = Math.ceil(n / block);
+  const bmax = new Float32Array(nb);
+  for (let i = 1; i < n; i++) { const b = Math.floor(i / block); if (slope[i] > bmax[b]) bmax[b] = slope[i]; }
+  const thrAt = (i: number) => {
+    const b = Math.floor(i / block);
+    let m = 0;
+    for (let k = Math.max(0, b - 2); k <= Math.min(nb - 1, b + 2); k++) if (bmax[k] > m) m = bmax[k];
+    return Math.max(m * 0.4, max * 0.1);
+  };
   const gap = Math.round(minGapMs / sampleMs);
   const beats: number[] = [];
   let i = n - 1;
   while (i >= 1) {
-    if (slope[i] < thr) { i--; continue; }
+    if (slope[i] < thrAt(i)) { i--; continue; }
     let best = i, bv = slope[i];
     for (let j = i; j >= 1 && i - j <= gap; j--) if (slope[j] > bv) { bv = slope[j]; best = j; }
     beats.push(sampleTime(buf, best, now, sampleMs));

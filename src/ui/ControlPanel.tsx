@@ -1,6 +1,6 @@
 import { CaseOptionsPanel } from './CaseOptionsPanel';
 import { setAnatomySource } from '../state/engine';
-import { REAL_ANATOMY } from '../core/geometry/realAnatomy';
+import { REAL_AFL_RA, REAL_ANATOMY, REAL_PERSISTENT_LA, REAL_SVC_EXTENSION } from '../core/geometry/realAnatomy';
 import { SYSTEMS } from '../systems';
 import { SCENARIOS } from '../core/arrhythmia';
 import { useSim } from '../state/store';
@@ -89,7 +89,7 @@ export function ControlPanel() {
       </label>
       {s.anatomySource === 'ct' && (
         <p className="note">
-          {REAL_ANATOMY.attribution}。試験版：CS 口は形から推定して開けた穴、左心耳は口で閉じています。AFL は右房を 1.35 倍に、SVC トリガーの AF は SVC を 16 mm 延ばした形です。
+          {REAL_ANATOMY.attribution}。試験版：CS 口は形から推定して開けた穴、左心耳は口で閉じています。AFL は右房を {REAL_AFL_RA.raScale} 倍に、持続性 AF は左房を {REAL_PERSISTENT_LA.laScale} 倍にした形、SVC トリガーの AF は SVC を {REAL_SVC_EXTENSION.extendMm} mm 延ばした形です。
         </p>
       )}
       <label>表面

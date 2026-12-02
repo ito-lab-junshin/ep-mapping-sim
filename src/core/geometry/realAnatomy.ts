@@ -27,14 +27,26 @@ export const REAL_AFL_RA = { raScale: 1.35 };
  */
 export const REAL_SVC_EXTENSION = { extendMm: 16, stepMm: 2 };
 
+/**
+ * 持続性 AF の症例の実形状：左房を拡大した形（パラメトリックの afRemodeled＝拡大した左房に相当）。
+ * このデータは健康成人の平均の形で左房が小さく、天蓋の低電位領域（中心から 15.5 mm）の外縁が上の PV の前庭部にかかり、
+ * PVI の輪だけで旋回が止まった。左房を laScale 倍すると、天蓋の中心から PV までが離れる（実形状のチュートリアルの通し確認で発見）。仮定値（教育用近似）
+ */
+export const REAL_PERSISTENT_LA = { laScale: 1.3 };
+
 let source: { glb: Uint8Array; labels: LabelFile } | null = null;
 let model: BiatrialModel | null = null;
 let aflModel: BiatrialModel | null = null;
 let svcModel: BiatrialModel | null = null;
+let laModel: BiatrialModel | null = null;
 
-/** 実形状のモデル。variant 'afl' は右房を拡大した形（AFL の症例） */
-export function realAnatomyModel(variant: 'base' | 'afl' | 'svc' = 'base'): BiatrialModel | null {
+/** 実形状の型：base = 元の形、afl = 右房を拡大（AFL）、svc = SVC を延ばす（SVC トリガーの AF）、la = 左房を拡大（持続性 AF） */
+export type RealAnatomyVariant = 'base' | 'afl' | 'svc' | 'la';
+
+/** 実形状のモデル。variant は RealAnatomyVariant */
+export function realAnatomyModel(variant: RealAnatomyVariant = 'base'): BiatrialModel | null {
   if (variant === 'base' || !source) return model;
+  if (variant === 'la') return (laModel ??= loadGltfModel(enlargeLa(source.glb, REAL_PERSISTENT_LA.laScale), source.labels, { name: `${REAL_ANATOMY.id}_la` }).model);
   if (variant === 'svc') return (svcModel ??= loadGltfModel(extendSvc(source.glb, REAL_SVC_EXTENSION.extendMm, REAL_SVC_EXTENSION.stepMm), source.labels, { name: `${REAL_ANATOMY.id}_svc` }).model);
   return (aflModel ??= loadGltfModel(enlargeRa(source.glb, REAL_AFL_RA.raScale), source.labels, { name: `${REAL_ANATOMY.id}_afl` }).model);
 }
@@ -44,21 +56,32 @@ export function setRealAnatomy(glb: ArrayBuffer | Uint8Array, labels: LabelFile)
   source = { glb: glb instanceof Uint8Array ? glb : new Uint8Array(glb), labels };
   aflModel = null;
   svcModel = null;
+  laModel = null;
   model = loadGltfModel(glb, labels, { name: REAL_ANATOMY.id }).model;
   return model;
 }
 
 /** GLB の RA のメッシュを、重心から scale 倍して中隔側（+x の端）を元の位置に戻す。LA はそのまま */
 export function enlargeRa(glb: Uint8Array, scale: number): Uint8Array {
+  return enlargeChamber(glb, 'RA', scale);
+}
+
+/** GLB の LA のメッシュを、重心から scale 倍して中隔側（−x の端）を元の位置に戻す。RA はそのまま */
+export function enlargeLa(glb: Uint8Array, scale: number): Uint8Array {
+  return enlargeChamber(glb, 'LA', scale);
+}
+
+function enlargeChamber(glb: Uint8Array, chamber: 'LA' | 'RA', scale: number): Uint8Array {
   const prims = parseGltf(glb);
   const meshes = prims.map((p) => {
     const mm = Float32Array.from(p.positions, (x) => x * 1000); // GLB はメートル
-    if (p.name === 'RA') {
+    if (p.name === chamber) {
       const n = mm.length / 3;
-      let cx = 0, cy = 0, cz = 0, maxX = -Infinity;
-      for (let i = 0; i < n; i++) { cx += mm[3 * i]; cy += mm[3 * i + 1]; cz += mm[3 * i + 2]; maxX = Math.max(maxX, mm[3 * i]); }
+      let cx = 0, cy = 0, cz = 0, maxX = -Infinity, minX = Infinity;
+      for (let i = 0; i < n; i++) { cx += mm[3 * i]; cy += mm[3 * i + 1]; cz += mm[3 * i + 2]; maxX = Math.max(maxX, mm[3 * i]); minX = Math.min(minX, mm[3 * i]); }
       cx /= n; cy /= n; cz /= n;
-      const shift = -(scale - 1) * (maxX - cx);
+      // 中隔側の面（RA は +x の端、LA は −x の端）が元の位置に残るようにずらす
+      const shift = chamber === 'RA' ? -(scale - 1) * (maxX - cx) : (scale - 1) * (cx - minX);
       for (let i = 0; i < n; i++) {
         mm[3 * i] = cx + (mm[3 * i] - cx) * scale + shift;
         mm[3 * i + 1] = cy + (mm[3 * i + 1] - cy) * scale;
@@ -80,10 +103,11 @@ export async function loadRealAnatomy(baseUrl: string): Promise<BiatrialModel> {
   return setRealAnatomy(g, l);
 }
 
-/** 症例に使う実形状の型：AFL は右房を拡大した形、SVC トリガーの AF は SVC を延ばした形、ほかは元の形 */
-export function realAnatomyVariant(anatomy: string, options: CaseOptions = {}): 'base' | 'afl' | 'svc' {
+/** 症例に使う実形状の型：AFL は右房を拡大した形、SVC トリガーの AF は SVC を延ばした形、持続性 AF は左房を拡大した形、ほかは元の形 */
+export function realAnatomyVariant(anatomy: string, options: CaseOptions = {}): RealAnatomyVariant {
   if (anatomy === 'aflRemodeled') return 'afl';
   if (options.afType === 'pvSvc') return 'svc';
+  if (options.afType === 'persistent') return 'la';
   return 'base';
 }
 

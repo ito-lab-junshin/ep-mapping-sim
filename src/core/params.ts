@@ -35,7 +35,8 @@ export const MULTISPLINE = { splines: 5, offsetsMm: [4, 6, 12, 14] as const };
 /** グリッド型（HD Grid 風）：4 × 4 電極、等間隔 */
 export const GRID = { rows: 4, cols: 4, spacingMm: 3 };
 /** CS 電極の心外膜側へのずれ（CS 内腔の位置）と、弁輪から心房側への距離 mm */
-export const CS_PATH = { epicardialOffsetMm: 1.5, aboveAnnulusMm: 3, defaultInsertionMm: 46 };
+/** bridgeMaxMm：CS 口から僧帽弁輪の後ろの最初の点までがこれを越えたら、間を表面に沿った点で埋める（見た目と接触の調整値） */
+export const CS_PATH = { epicardialOffsetMm: 1.5, aboveAnnulusMm: 3, defaultInsertionMm: 46, bridgeMaxMm: 15 };
 
 /** 心内膜面からの距離 mm（教育用近似） */
 export const CONTACT_HEIGHT_MM = 1;      // 接触時の既定
@@ -380,6 +381,8 @@ export const ABLATION = {
     /** 病変の帯：PV 口から LA 側 antralMm まで、PV 口の外側へ marginMm まで */
     antralMm: 7,
     marginMm: 6,
+    /** 実形状（glTF）の帯：PV の領域と LA 本体の境目から、PV 側へ insideMm・LA 本体側へ outsideMm（仮定値（教育用近似）） */
+    labelBand: { insideMm: 3, outsideMm: 4 },
   },
   pfa: {
     /** 1 回の通電で加わる貫壁性（2 回以上で貫壁性 1） */
@@ -389,6 +392,8 @@ export const ABLATION = {
     basketOuterMm: 4,
     flowerOuterMm: 6,
     antralMm: 6,
+    /** 実形状（glTF）の帯：境目から PV 側へ（バスケット 3・フラワー 6 mm）、LA 本体側へ outsideMm（仮定値（教育用近似）） */
+    labelBand: { basketInsideMm: 3, flowerInsideMm: 6, outsideMm: 4 },
   },
   /** 接合部調律：遅伝導路の領域内（AV_NODE.slowRegion.radiusMm 以内）で RF 通電中、周期 junctionalClMs で接合部の興奮 */
   junctionalClMs: [500, 700] as const,

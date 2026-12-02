@@ -2,7 +2,7 @@ import type { SurfaceMesh } from '../types';
 import type { PvInfo } from '../geometry/parametric/atria';
 import { ABLATION } from '../params';
 import type { LesionField } from './LesionModel';
-import { angleDiff, pvBand } from './pvGeometry';
+import { angleDiff, pvBand, pvLabelBand } from './pvGeometry';
 
 const C = ABLATION.cryo;
 
@@ -38,11 +38,13 @@ export function cryoCoverage(occlusion: number): number {
  * クライオの病変：PV 口の前庭部を一周する帯。閉塞が不十分なら、押し付けの向き leakAngleDeg の反対側
  * （血流が漏れて冷えない側）に隙間が残る。
  */
-export function depositCryo(field: LesionField, mesh: SurfaceMesh, pv: PvInfo, occlusion: number, leakAngleDeg: number, depthMm: number, edemaFraction = 1) {
+export function depositCryo(field: LesionField, mesh: SurfaceMesh, pv: PvInfo, occlusion: number, leakAngleDeg: number, depthMm: number, edemaFraction = 1, labelBand = false) {
   const covered = cryoCoverage(occlusion);
   const gapHalf = (1 - covered) * 180;
   const band: number[] = [];
-  for (const { v, c } of pvBand(mesh, pv, -C.antralMm, 3, 0, pv.radius + C.marginMm, true)) {
+  // 実形状（labelBand）は、PV の領域と LA 本体の境目に沿った帯
+  const cells = labelBand ? pvLabelBand(mesh, pv, C.labelBand.insideMm, C.labelBand.outsideMm) : pvBand(mesh, pv, -C.antralMm, 3, 0, pv.radius + C.marginMm, true);
+  for (const { v, c } of cells) {
     if (gapHalf > 0 && angleDiff(c.angleDeg, leakAngleDeg) < gapHalf) continue;
     field.raiseDepth(v, depthMm);
     band.push(v);

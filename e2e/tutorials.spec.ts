@@ -8,6 +8,24 @@ import { advance, chooseCase, expectNoErrors, open, select, state } from './help
  */
 test.describe.configure({ timeout: 600_000 });
 
+/**
+ * E2E_ANAT=ct で、実形状（CT・平均の形、試験版）で同じチュートリアルを通す（手で回す確認用。CI はパラメトリック）。
+ * 実形状は読み込みが非同期なので、出典の表示を待ってから始める
+ */
+const ANAT = process.env.E2E_ANAT === 'ct' ? 'ct' : '';
+async function openT(page: Page) {
+  const o = await open(page, ANAT ? `anat=${ANAT}` : '');
+  if (ANAT) await expect(page.locator('.panel')).toContainText('Rodero C ら', { timeout: 30_000 });
+  return o;
+}
+/** CTI の線で焼かずに残す点（隙間のヒントの確認用）。実形状は点の間隔が詰まり、2 点では浮腫で線がつながる */
+const CTI_SKIP = ANAT ? [3, 4, 5] : [3, 4];
+/** 収集モードでなぞる間隔（頂点）。実形状は頂点が細かいので狭くする */
+const SWEEP_EVERY = ANAT ? 10 : 25;
+async function expectModel(page: Page) {
+  if (ANAT) expect(await page.evaluate(() => (window as any).__ep.engine().model.source)).toBe('gltf');
+}
+
 const title = (page: Page) => page.locator('.tutorial-title');
 async function expectStep(page: Page, t: string | RegExp, timeout = 30_000) {
   await expect(title(page)).toHaveText(t, { timeout });
@@ -49,17 +67,18 @@ async function reconnectionAndCure(page: Page) {
 }
 
 test('チュートリアル：PVI（RF）', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, 'PVI（RF）');
   // 既定の症例が AF でも、手順 1 はすぐには終わらない（QA の所見 12）
   await advance(page, 1500);
   await expectStep(page, '症例を選ぶ');
   await chooseCase(page, 'af');
   await beginCase(page);
+  await expectModel(page);
   await expectStep(page, '収集モードにする');
   await select(page, 'ジオメトリー').selectOption('acquire');
   await expectStep(page, 'LA の形を作る');
-  await page.evaluate(() => (window as any).__ep.sweepLa(25));
+  await page.evaluate((x) => (window as any).__ep.sweepLa(x), SWEEP_EVERY);
   await expectStep(page, '環状カテーテルで PV 電位を見る');
   await page.evaluate(() => (window as any).__ep.place('circ', { pv: 'LSPV' }, { diameterMm: 15 }));
   await advance(page, 1500);
@@ -121,10 +140,11 @@ async function singleShot(page: Page, energy: 'cryo' | 'pfa', pv: string) {
 
 for (const [name, energy, label] of [['PVI（クライオバルーン）', 'cryo', 'LSPV を冷凍する'], ['PVI（PFA）', 'pfa', 'LSPV に通電する']] as const) {
   test(`チュートリアル：${name}`, async ({ page }) => {
-    const o = await open(page);
+    const o = await openT(page);
     await startTutorial(page, name);
     await chooseCase(page, 'af');
     await beginCase(page);
+    await expectModel(page);
     await expectStep(page, /^エネルギーを/);
     await select(page, 'エネルギー').selectOption(energy);
     if (energy === 'cryo') await select(page, '通電の時計').selectOption('10');
@@ -144,7 +164,8 @@ for (const [name, energy, label] of [['PVI（クライオバルーン）', 'cryo
 
 /** PVI をテスト用の口で（RF の一周を 4 本） */
 async function pviByHook(page: Page) {
-  await page.evaluate(() => { const ep = (window as any).__ep; for (const pv of ['LSPV', 'LIPV', 'RSPV', 'RIPV']) ep.ablateRf(ep.points.pvRing(pv)); });
+  // 実形状は 35 W（30 W・30 秒は天蓋（前壁の区分）に少なく、拡大した左房では天蓋に隙間が残る）
+  await page.evaluate((w) => { const ep = (window as any).__ep; for (const pv of ['LSPV', 'LIPV', 'RSPV', 'RIPV']) ep.ablateRf(ep.points.pvRing(pv), w, 30); }, ANAT ? 35 : 30);
 }
 
 /** AF が止まるまで早送りして「AF が止まったことを確かめる」を終える */
@@ -156,11 +177,12 @@ async function untilAfStops(page: Page) {
 }
 
 test('チュートリアル：AF（SVC トリガー）', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, 'AF（SVC トリガー）');
   await chooseCase(page, 'af');
   await select(page, 'AF の型').selectOption('pvSvc');
   await beginCase(page);
+  await expectModel(page);
   await expectStep(page, 'PVI で 4 本の PV を隔離する');
   await pviByHook(page);
   await expectStep(page, 'PVI の後も AF が続くことを見る');
@@ -178,11 +200,12 @@ test('チュートリアル：AF（SVC トリガー）', async ({ page }) => {
 });
 
 test('チュートリアル：持続性 AF', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, '持続性 AF（天蓋の低電位領域）');
   await chooseCase(page, 'af');
   await select(page, 'AF の型').selectOption('persistent');
   await beginCase(page);
+  await expectModel(page);
   await expectStep(page, 'PVI で 4 本の PV を隔離する');
   await pviByHook(page);
   await expectStep(page, 'PVI の後も AF が続くことを見る');
@@ -220,10 +243,11 @@ test('チュートリアル：持続性 AF', async ({ page }) => {
 
 for (const [name, dir, answer] of [['通常型 AFL（反時計回り）', 'afl_cti', '反時計回り'], ['通常型 AFL（時計回り）', 'afl_cti_cw', '時計回り']] as const) {
   test(`チュートリアル：${name}`, async ({ page }) => {
-    const o = await open(page);
+    const o = await openT(page);
     await startTutorial(page, name);
     await chooseCase(page, dir);
     await beginCase(page);
+    await expectModel(page);
     await expectStep(page, '粗動を誘発する');
     // 推奨（症例ごとのバースト）のまま始める
     await page.getByRole('button', { name: '刺激を開始' }).click();
@@ -240,9 +264,10 @@ for (const [name, dir, answer] of [['通常型 AFL（反時計回り）', 'afl_c
       // 反時計回りでは RA を収集する（時計回りではとばす）。被覆率の目安は RA の値で判定する
       await expect(page.locator('.tutorial')).toContainText('RA の被覆率の目安（設定）');
       await select(page, 'ジオメトリー').selectOption('acquire');
-      await page.evaluate(() => (window as any).__ep.sweepRa(25));
+      await page.evaluate((x) => (window as any).__ep.sweepRa(x), SWEEP_EVERY);
       expect((await state(page)).raCoveragePct).toBeGreaterThan(70);
-      expect((await state(page)).laCoveragePct).toBeLessThan(5);
+      // RA をなぞっても LA はほとんど集まらない（実形状は心房中隔が薄く、中隔をなぞると反対側の LA 中隔も集まる）
+      expect((await state(page)).laCoveragePct).toBeLessThan(ANAT ? 25 : 5);
     } else {
       await page.getByRole('button', { name: 'とばす（任意）' }).click();
     }
@@ -253,9 +278,9 @@ for (const [name, dir, answer] of [['通常型 AFL（反時計回り）', 'afl_c
     await page.locator('.tutorial').getByLabel(/隙間のヒントを表示/).check();
     const gaps = page.locator('.tutorial .gap-status');
     await expect(gaps).toContainText('CTI の線：未完成・まだ焼いていない');
-    await page.evaluate(() => { const ep = (window as any).__ep; const pts = ep.points.ctiLine(4); ep.ablateRf(pts.filter((_: unknown, i: number) => i !== 3 && i !== 4), 40, 45); });
+    await page.evaluate((skip) => { const ep = (window as any).__ep; const pts = ep.points.ctiLine(4); ep.ablateRf(pts.filter((_: unknown, i: number) => !skip.includes(i)), 40, 45); }, CTI_SKIP);
     await expect(gaps).toContainText('CTI の線：未完成・隙間の印あり', { timeout: 5000 });
-    await page.evaluate(() => { const ep = (window as any).__ep; const pts = ep.points.ctiLine(4); ep.ablateRf([pts[3], pts[4]], 40, 45); });
+    await page.evaluate((skip) => { const ep = (window as any).__ep; const pts = ep.points.ctiLine(4); ep.ablateRf(skip.map((i: number) => pts[i]), 40, 45); }, CTI_SKIP);
     await expectStep(page, '両方向性ブロックを確かめる');
     await expect(page.locator('.ablation .gap-status')).toContainText('✓ CTI の線：完成');
     await advance(page, 8000);
@@ -267,10 +292,11 @@ for (const [name, dir, answer] of [['通常型 AFL（反時計回り）', 'afl_c
 }
 
 test('チュートリアル：AVNRT', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, 'AVNRT（遅伝導路）');
   await chooseCase(page, 'avnrt');
   await beginCase(page);
+  await expectModel(page);
   // His カテーテルは最初から His 部位にあるので、His の手順はすぐ終わる。（任意）RA の収集はとばす
   await expectStep(page, '（任意）収集モードで RA の形を作る');
   await page.getByRole('button', { name: 'とばす（任意）' }).click();
@@ -301,10 +327,11 @@ test('チュートリアル：AVNRT', async ({ page }) => {
 });
 
 test('チュートリアル：WPW（左側自由壁）', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, 'WPW（左側自由壁の副伝導路）');
   await chooseCase(page, 'wpw');
   await beginCase(page);
+  await expectModel(page);
   await expectStep(page, 'デルタ波と短い PR を見る');
   await page.locator('.tutorial').getByRole('button', { name: '確認した' }).click();
   await expectStep(page, 'RV 刺激で偏心性の心房興奮を見る');
@@ -343,10 +370,11 @@ test('チュートリアル：WPW（左側自由壁）', async ({ page }) => {
 });
 
 test('チュートリアル：心房頻拍（巣状 AT）', async ({ page }) => {
-  const o = await open(page);
+  const o = await openT(page);
   await startTutorial(page, '心房頻拍（巣状 AT）');
   await chooseCase(page, 'at');
   await beginCase(page);
+  await expectModel(page);
   await expectStep(page, '（任意）収集モードで RA の形を作る');
   await page.getByRole('button', { name: 'とばす（任意）' }).click();
   await expectStep(page, '頻拍を誘発する');

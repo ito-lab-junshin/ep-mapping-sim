@@ -110,8 +110,12 @@ const api = {
     apVertices: () => [...(engine().conduction.ap?.vertices ?? [])],
     /** 心房頻拍の巣の頂点と、RA の壁に散らばる n 点の頂点（最早期部位のマッピング用。巣が先頭） */
     atMapping: (n = 5) => {
+      // RA の心房筋の壁（大静脈・CS 口・弁輪は除く。実形状では頂点の番号順に取ると静脈の部分に当たった）
       const e = engine(), ra = e.mesh.parts![1];
-      return [atFocusVertex(e), ...Array.from({ length: n }, (_, i) => ra.vertexStart + Math.floor(((i + 0.5) * ra.vertexCount) / n))];
+      const ok = new Set(['ra_body', 'ra_septum', 'raa', 'crista_terminalis', 'cti'].map((r) => e.mesh.regionNames.indexOf(r)));
+      const vs: number[] = [];
+      for (let v = ra.vertexStart; v < ra.vertexStart + ra.vertexCount; v++) if (ok.has(e.mesh.regionOfVertex[v])) vs.push(v);
+      return [atFocusVertex(e), ...Array.from({ length: n }, (_, i) => vs[Math.floor(((i + 0.5) * vs.length) / n)])];
     },
     /** 僧帽弁輪の縁の頂点のうち、側方（+x）から順に n 点（間隔 every 頂点。WPW の最早期部位のマッピング用） */
     mitralLateral: (n = 6, every = 3) => {

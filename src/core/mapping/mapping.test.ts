@@ -49,6 +49,15 @@ describe('注釈', () => {
     expect(estimateCycleLength(beats)).toBe(200);
   });
 
+  it('刺激のアーチファクト（大きく鋭い山）が記録に残っていても、刺激を止めた後の小さな A を基準の拍として取る', () => {
+    // 0〜3000 ms は 300 ms ごとの大きなアーチファクト（傾き 4 倍）、3000 ms 以降は 200 ms ごとの A だけ
+    const f = (t: number) => (t < 3000 ? 4 * Math.exp(-0.5 * (((t % 300) - 50) / 2) ** 2) : sig(t));
+    const b = buf(f, 3500); // 0〜6998 ms
+    const after = referenceBeats(b, 6998, 2).filter((t) => t > 4000);
+    expect(after.length).toBeGreaterThanOrEqual(10);
+    for (const t of after) expect(Math.abs((t % 200) - 50)).toBeLessThanOrEqual(4);
+  });
+
   it('双極の最大振幅・単極の −dV/dt で LAT を取り、平坦なら null', () => {
     const bip = (t: number) => Math.exp(-0.5 * ((t - 30) / 3) ** 2);
     const uni = (t: number) => -Math.tanh((t - 32) / 2);

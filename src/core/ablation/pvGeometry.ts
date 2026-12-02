@@ -36,6 +36,45 @@ export function pvBand(
   return out;
 }
 
+/**
+ * 実形状（glTF）用の帯：PV の領域（その PV の口・スリーブのラベル）と、それ以外の境目に沿った帯。
+ * 境目から PV 側へ insideMm、LA 本体側へ outsideMm（直線距離）。ほかの PV の領域は含めない。
+ * 実形状の PV は曲がっていて、軸からの距離で決める pvBand では、隔離の判定に使う境目（ラベルの境目）を一周覆えなかった。
+ * 隣の PV との境目（PV どうしの間の稜）も、この PV の側を含めるので、1 本ずつの隔離になる。
+ */
+const labelBandCache = new WeakMap<SurfaceMesh, Map<string, { v: number; c: PvCoord }[]>>();
+export function pvLabelBand(mesh: SurfaceMesh, pv: PvInfo, insideMm: number, outsideMm: number): { v: number; c: PvCoord }[] {
+  const key = `${pv.name}:${insideMm}:${outsideMm}`;
+  let m = labelBandCache.get(mesh);
+  if (!m) { m = new Map(); labelBandCache.set(mesh, m); }
+  const hit = m.get(key);
+  if (hit) return hit;
+  const la = mesh.parts![0], P = mesh.positions, reg = mesh.regionOfVertex;
+  const own = (v: number) => reg[v] === REGION_ID[PV_OSTIUM[pv.name]] || reg[v] === REGION_ID[PV_SLEEVE[pv.name]];
+  const otherPvIds = new Set<number>();
+  for (const k of Object.keys(PV_OSTIUM) as (keyof typeof PV_OSTIUM)[]) if (k !== pv.name) { otherPvIds.add(REGION_ID[PV_OSTIUM[k]]); otherPvIds.add(REGION_ID[PV_SLEEVE[k]]); }
+  const inLa = (v: number) => v >= la.vertexStart && v < la.vertexStart + la.vertexCount;
+  const edge: number[] = [];
+  for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
+    if (!own(v)) continue;
+    for (const u of mesh.neighbors[v]) if (inLa(u) && !own(u)) { edge.push(v); break; }
+  }
+  const out: { v: number; c: PvCoord }[] = [];
+  for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
+    const o = own(v);
+    if (!o && otherPvIds.has(reg[v])) continue;
+    const lim = o ? insideMm : outsideMm;
+    let d = Infinity;
+    for (const u of edge) {
+      const x = Math.hypot(P[3 * v] - P[3 * u], P[3 * v + 1] - P[3 * u + 1], P[3 * v + 2] - P[3 * u + 2]);
+      if (x < d) { d = x; if (d <= lim) break; }
+    }
+    if (d <= lim) out.push({ v, c: pvCoord(mesh, pv, v) });
+  }
+  m.set(key, out);
+  return out;
+}
+
 /** 角度 a と b の差（0〜180°） */
 export function angleDiff(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;

@@ -2,7 +2,7 @@ import type { SurfaceMesh } from '../types';
 import type { PvInfo } from '../geometry/parametric/atria';
 import { ABLATION } from '../params';
 import type { LesionField } from './LesionModel';
-import { pvBand } from './pvGeometry';
+import { pvBand, pvLabelBand } from './pvGeometry';
 
 const F = ABLATION.pfa;
 
@@ -19,7 +19,13 @@ export function pfaFootprintDiameterMm(pv: PvInfo, shape: PfaShape): number {
  *  - フラワー型：PV 口を覆う円盤
  * 1 回で貫壁性 0.5、2 回以上で 1（回数で耐久性が増す）。
  */
-export function depositPfa(field: LesionField, mesh: SurfaceMesh, pv: PvInfo, shape: PfaShape) {
+export function depositPfa(field: LesionField, mesh: SurfaceMesh, pv: PvInfo, shape: PfaShape, labelBand = false) {
+  if (labelBand) {
+    // 実形状：PV の領域と LA 本体の境目に沿った帯（フラワー型は PV 側へ広く）
+    const B = F.labelBand;
+    for (const { v } of pvLabelBand(mesh, pv, shape === 'basket' ? B.basketInsideMm : B.flowerInsideMm, B.outsideMm)) field.add(v, F.transmuralityPerApplication);
+    return;
+  }
   const inner = shape === 'basket' ? Math.max(0, pv.radius + F.basketInnerMm) : 0;
   const outer = pv.radius + (shape === 'basket' ? F.basketOuterMm : F.flowerOuterMm);
   for (const { v } of pvBand(mesh, pv, -F.antralMm, 3, inner, outer, true)) field.add(v, F.transmuralityPerApplication);

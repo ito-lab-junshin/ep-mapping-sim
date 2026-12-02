@@ -103,6 +103,22 @@ export function buildGuidedPaths(model: BiatrialModel, q: MeshQuery): Record<Gui
     const nrm = q.normalAt(v);
     csPts.push(add(add(p, scale(nrm, CS_PATH.epicardialOffsetMm)), scale(mv.axis, -CS_PATH.aboveAnnulusMm)));
   }
+  // CS 口から僧帽弁輪の後ろの最初の点までが長い（実形状では約 19 mm）と、その間の電極（CS 近位）が組織から浮き、
+  // CS 9-10 に A が出なかった（基準チャンネルが心室の遠隔電位を拾った）。CS_PATH.bridgeMaxMm を越えるときは、
+  // 間を表面に沿った点（心外膜側 epicardialOffsetMm）で埋める。パラメトリック（約 13 mm）は変わらない
+  const gap = dist(csPts[1], csPts[2]);
+  if (gap > CS_PATH.bridgeMaxMm) {
+    // CS 口の点も、口の中心（穴の中）ではなく、弁輪へ向かう側の口の縁（の心外膜側）にする（CS 9-10 が口の縁に接するように）
+    const toRim = norm(sub(csPts[2], csPts[1]));
+    const edge = q.closestPoint(add(csPts[1], scale(toRim, ra.csOs.radius)));
+    csPts[1] = add(edge.point, scale(edge.normal, CS_PATH.epicardialOffsetMm));
+    const k = Math.ceil(gap / 3), mid: Vec3[] = [];
+    for (let i = 1; i < k; i++) {
+      const hit = q.closestPoint(add(csPts[1], scale(sub(csPts[2], csPts[1]), i / k)));
+      mid.push(add(hit.point, scale(hit.normal, CS_PATH.epicardialOffsetMm)));
+    }
+    csPts.splice(2, 0, ...mid);
+  }
   // 細かい凹凸をならす（3 点移動平均。端は固定）
   // ならしたあと、LA 表面から一定の距離（心外膜側）に戻す
   const smooth = csPts.map((p, i) => {

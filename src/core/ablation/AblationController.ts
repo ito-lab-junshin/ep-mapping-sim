@@ -137,7 +137,7 @@ export class AblationController {
   /** PFA を 1 回通電する（瞬時） */
   applyPfa(): AblationMetrics {
     const pv = this.pvInfo(this.pfa.pv);
-    depositPfa(this.field, this.engine.mesh, pv, this.pfa.shape);
+    depositPfa(this.field, this.engine.mesh, pv, this.pfa.shape, this.engine.model.source === 'gltf');
     const count = this.engine.lesions.filter((l) => l.energy === 'pfa' && l.tags.pv === pvIndex(this.pfa.pv)).length + 1;
     const m: AblationMetrics = { energy: 'pfa', active: false, elapsedS: 0, message: `${this.pfa.pv} に ${count} 回目` };
     this.last = m;
@@ -180,7 +180,8 @@ export class AblationController {
     this.field.advance((simDtMs / 60000) * (a ? this.speed : 1));
     if (this.field.adenosineActive && this.engine.time >= this.adenosineUntil) this.field.setAdenosine(false);
     if (!a) return;
-    const dtS = (simDtMs / 1000) * this.speed;
+    // 設定した通電時間を越えない（大きな倍速で最後の 1 ステップが時間を越え、病変が大きくなっていた）
+    const dtS = Math.min((simDtMs / 1000) * this.speed, Math.max(0, a.targetS - a.elapsedS));
     a.elapsedS += dtS;
     a.last = a.energy === 'rf' ? this.stepRf(a, dtS) : this.stepCryo(a);
     if (a.elapsedS >= a.targetS) this.stop();
@@ -237,7 +238,7 @@ export class AblationController {
     const occ = cryoOcclusion(this.cryo.push01, this.cryo.misalignDeg);
     const temp = cryoMinTempC(occ) * Math.min(1, a.elapsedS / 30); // 30 秒で最低温度に達する
     const depth = cryoDepthMm(a.elapsedS, cryoMinTempC(occ));
-    depositCryo(this.field, e.mesh, pv, occ, this.cryo.leakAngleDeg, depth, cryoEdemaFraction(a.elapsedS));
+    depositCryo(this.field, e.mesh, pv, occ, this.cryo.leakAngleDeg, depth, cryoEdemaFraction(a.elapsedS), e.model.source === 'gltf');
     if (a.isolatedAtS === null && a.elapsedS >= a.nextIsolationCheckS) {
       a.nextIsolationCheckS = a.elapsedS + 1;
       if (separated(e.mesh, e.ca.tissue.viability, laBody(e), new Set(sleeveVertices(e, a.pv!)))) a.isolatedAtS = a.elapsedS;
