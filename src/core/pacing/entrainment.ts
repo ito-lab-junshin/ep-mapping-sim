@@ -26,12 +26,13 @@ export interface EntrainmentResult {
 
 /**
  * 目安（Michaud GF ら、J Am Coll Cardiol 2001;38:1163-7。非典型 AVNRT と中隔副伝導路の順行性 AVRT の比較で、
- * SA−VA > 85 ms かつ PPI−TCL > 115 ms は非典型 AVNRT の全例、AVRT の 0 例。抄録で確認、原文は未確認。先生と決定）
+ * SA−VA > 85 ms かつ PPI−TCL > 115 ms は非典型 AVNRT 30 例の全例、AVRT 44 例の 0 例。RV 心尖部から頻拍周期 − 10〜40 ms で刺激。
+ * PubMed の抄録で確認（PMID 11583898、doi:10.1016/s0735-1097(01)01480-2）。PMC に全文がなく、原文は未確認。先生と決定）
  */
 export const ENTRAINMENT_CRITERIA = {
   saMinusVaMs: 85,
   ppiMinusTclMs: 115,
-  source: 'Michaud GF ら、J Am Coll Cardiol 2001;38:1163-7。非典型 AVNRT と中隔副伝導路の AVRT の比較。抄録で確認、原文は未確認',
+  source: 'Michaud GF ら、J Am Coll Cardiol 2001;38:1163-7（PMID 11583898）。非典型 AVNRT 30 例と中隔副伝導路の AVRT 44 例の比較（RV から頻拍周期 − 10〜40 ms）。抄録で確認、原文は未確認',
 };
 
 /**
