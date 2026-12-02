@@ -242,7 +242,7 @@ test('3D の表面：リアル（なめらかな表示用メッシュ）とシ�
   expectNoErrors(o);
 });
 
-test('解剖モデル：実形状（CT・平均の形）に切り替えられ、出典を表示する。SVC トリガーの AF はパラメトリックで開く', async ({ page }) => {
+test('解剖モデル：実形状（CT・平均の形）に切り替えられ、出典を表示する。SVC トリガーの AF は SVC を延ばした形で開く', async ({ page }) => {
   const o = await open(page, 'case=avnrt');
   await select(page, '解剖モデル').selectOption('ct');
   await expect(page.locator('.panel')).toContainText('Rodero C ら', { timeout: 20_000 });
@@ -251,7 +251,8 @@ test('解剖モデル：実形状（CT・平均の形）に切り替えられ、
   expect((await state(page)).points).toBe(1);
   await chooseCase(page, 'af');
   await select(page, 'AF の型').selectOption('pvSvc');
-  await expect(page.locator('.panel')).toContainText('実形状に未対応のため、パラメトリックの形で開いています');
+  await expect(page.locator('.panel')).toContainText('SVC を 16 mm 延ばした形');
+  expect(await page.evaluate(() => (window as any).__ep.engine().model.source)).toBe('gltf');
   await select(page, '解剖モデル').selectOption('parametric');
   await expect(page.locator('.panel')).not.toContainText('Rodero C ら');
   expectNoErrors(o);

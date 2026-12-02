@@ -24,6 +24,9 @@ interface Ring { vertices: number[]; center: Vec3; axis: Vec3; radius: number }
 /** 軸に沿った推定の付け根がこれより深い PV があれば、測地距離の推定に切り替える mm（仮定値） */
 export const GEODESIC_SWITCH_MM = 25;
 
+/** 大静脈（SVC・IVC）の領域の深さの上限 mm。実形状では SVC と右房のなだらかなつなぎ目をたどって右房の中まで広がったため（仮定値） */
+export const VEIN_MAX_DEPTH_MM = 24;
+
 /** 推定の結果：領域と、推定の途中で決めた解剖の目印（頂点） */
 export interface Estimate { region: Uint8Array; anchors: Partial<Record<AnchorName, number>> }
 
@@ -132,7 +135,7 @@ export function estimateRegions(positions: Float32Array, indices: Uint32Array, l
   if (raRings.length !== 4) throw new Error(`RA の開口が 4 つではありません（${raRings.length} 個）。ラベル JSON で与えてください`);
   const tricuspid = raRings[0], csOs = raRings[3];
   const [svc, ivc] = [raRings[1], raRings[2]].sort((a, b) => b.center.y - a.center.y);
-  const svcDepth = tubeDepth(svc, 1.05), ivcDepth = tubeDepth(ivc, 1.05);
+  const svcDepth = Math.min(tubeDepth(svc, 1.05), VEIN_MAX_DEPTH_MM), ivcDepth = Math.min(tubeDepth(ivc, 1.05), VEIN_MAX_DEPTH_MM);
   const isVein = (ring: Ring, d: number, p: Vec3) => depth(ring, p) < d - 1 && radial(ring, p) < ring.radius * 1.5;
   const raBody = raAll.filter((v) => !isVein(svc, svcDepth, pt(v)) && !isVein(ivc, ivcDepth, pt(v)));
   const c = box(raBody).c, rr = box(raBody).r;

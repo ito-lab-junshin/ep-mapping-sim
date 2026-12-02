@@ -17,6 +17,18 @@ export function svcVertices(engine: SimulationEngine): number[] {
   return out;
 }
 
+/**
+ * SVC の管の長さ mm：パラメトリックは寸法セットの値。実形状（glTF）は SVC の領域の RA 側の端までの軸方向の距離
+ * （寸法セットの値は実形状の SVC と合わない）
+ */
+export function svcLengthMm(engine: SimulationEngine): number {
+  const d = engine.model.dimensions.vein;
+  if (engine.model.source !== 'gltf') return d.svcLength ?? d.length;
+  let min = 0;
+  for (const v of svcVertices(engine)) min = Math.min(min, axial(engine, engine.query.position(v)));
+  return -min;
+}
+
 /** SVC の軸方向の位置（開口＝管の先端が 0、RA 側が負） */
 function axial(engine: SimulationEngine, p: Vec3): number {
   const o = engine.model.anatomy.ra.svc;
@@ -47,7 +59,7 @@ export function raBody(engine: SimulationEngine): number[] {
  */
 export const SVC_ISOLATION_LEVEL_MM = 6;
 export function svcDistalVertices(engine: SimulationEngine): number[] {
-  const len = engine.model.dimensions.vein.svcLength ?? engine.model.dimensions.vein.length;
+  const len = svcLengthMm(engine);
   return svcVertices(engine).filter((v) => axial(engine, engine.query.position(v)) >= -(len - SVC_ISOLATION_LEVEL_MM));
 }
 
@@ -62,7 +74,7 @@ export function svcIsolated(engine: SimulationEngine): boolean {
  */
 export function phrenicNerveLine(engine: SimulationEngine): [Vec3, Vec3] {
   const o = engine.model.anatomy.ra.svc;
-  const len = engine.model.dimensions.vein.svcLength ?? engine.model.dimensions.vein.length;
+  const len = svcLengthMm(engine);
   const a = o.axis;
   // 後外側（右 = −x、後 = −z）を軸に垂直な成分にする
   const d = { x: -1, y: 0, z: -0.6 };
@@ -85,8 +97,9 @@ export function segmentDistanceMm(p: Vec3, a: Vec3, b: Vec3): number {
 
 /** SVC–RA 接合部の少し上（SVC 側）を一周する点列：SVC 隔離の標準の通電（研究用・テスト用） */
 export function svcRingPoints(engine: SimulationEngine, spacingMm = 4, aboveJunctionMm = 4): Vec3[] {
+  if (engine.model.source === 'gltf') return svcBandPoints(engine, spacingMm, aboveJunctionMm);
   const o = engine.model.anatomy.ra.svc;
-  const len = engine.model.dimensions.vein.svcLength ?? engine.model.dimensions.vein.length;
+  const len = svcLengthMm(engine);
   const a = o.axis;
   const ref = Math.abs(a.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
   let u = { x: a.y * ref.z - a.z * ref.y, y: a.z * ref.x - a.x * ref.z, z: a.x * ref.y - a.y * ref.x };
@@ -101,6 +114,30 @@ export function svcRingPoints(engine: SimulationEngine, spacingMm = 4, aboveJunc
     const th = (2 * Math.PI * i) / n;
     const q = { x: c.x + o.radius * (Math.cos(th) * u.x + Math.sin(th) * w.x), y: c.y + o.radius * (Math.cos(th) * u.y + Math.sin(th) * w.y), z: c.z + o.radius * (Math.cos(th) * u.z + Math.sin(th) * w.z) };
     out.push(engine.query.closestPoint(q, svc).point);
+  }
+  return out;
+}
+
+/**
+ * 実形状：SVC の断面は楕円で、つなぎ目の広がり方も一周で違う（SVC の領域が片側だけ早く終わる）。高さで決めた帯では
+ * 隙間ができたため、SVC の領域と右房本体の境目（右房本体に隣り合う SVC の頂点）を、すべて覆うように spacingMm ごとに選ぶ
+ */
+function svcBandPoints(engine: SimulationEngine, spacingMm: number, _aboveJunctionMm: number): Vec3[] {
+  void _aboveJunctionMm;
+  const svc = new Set(svcVertices(engine)), nb = engine.mesh.neighbors, ra = engine.mesh.parts![1];
+  const inRa = (u: number) => u >= ra.vertexStart && u < ra.vertexStart + ra.vertexCount;
+  const left = [...svc].filter((v) => nb[v].some((u) => inRa(u) && !svc.has(u))).map((v) => engine.query.position(v));
+  const out: Vec3[] = [];
+  if (!left.length) return out;
+  let cur = left.shift()!;
+  out.push(cur);
+  while (left.length) {
+    for (let i = left.length - 1; i >= 0; i--) if (Math.hypot(left[i].x - cur.x, left[i].y - cur.y, left[i].z - cur.z) < spacingMm * 0.75) left.splice(i, 1);
+    if (!left.length) break;
+    let bi = 0, bd = Infinity;
+    left.forEach((p, i) => { const d = Math.hypot(p.x - cur.x, p.y - cur.y, p.z - cur.z); if (d < bd) { bd = d; bi = i; } });
+    cur = left.splice(bi, 1)[0];
+    out.push(cur);
   }
   return out;
 }
@@ -132,7 +169,7 @@ export function svcGapHint(engine: SimulationEngine): GapHint {
     const ax = d.x * a.x + d.y * a.y + d.z * a.z;
     const rx = d.x - ax * a.x, ry = d.y - ax * a.y, rz = d.z - ax * a.z;
     // SVC の管と、接合部から RA 側へ SVC_GAP_AROUND_MM までの範囲
-    const len = engine.model.dimensions.vein.svcLength ?? engine.model.dimensions.vein.length;
+    const len = svcLengthMm(engine);
     if (Math.hypot(rx, ry, rz) > o.radius + SVC_GAP_AROUND_MM || ax > 0 || ax < -(len + SVC_GAP_AROUND_MM)) continue;
     dead.push(v);
     const ang = Math.atan2(rx * w.x + ry * w.y + rz * w.z, rx * u.x + ry * u.y + rz * u.z);

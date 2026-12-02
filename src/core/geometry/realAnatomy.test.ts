@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { setRealAnatomy, realAnatomySupports, realAnatomyModel, REAL_ANATOMY } from './realAnatomy';
+import { setRealAnatomy, realAnatomyModel, realAnatomyVariant, REAL_ANATOMY } from './realAnatomy';
+import { pvRingPoints } from '../research/strategies';
+import { svcIsolated, svcLengthMm, svcRingPoints } from '../arrhythmia/svc';
+import { PV_NAMES } from './regions';
 import { flutterDirection } from '../learning/flutter';
 import { SimulationEngine } from '../sim/SimulationEngine';
 import { SCENARIOS } from '../arrhythmia';
@@ -25,13 +28,29 @@ describe('実形状の解剖モデル（試験版）', () => {
     expect(Array.from(e.ca.tissue.lastActivation).every((t) => t >= t0)).toBe(true);
   });
 
-  it('対応する症例：SVC トリガーの AF はパラメトリックで開く', () => {
-    expect(realAnatomySupports('avnrt')).toBe(true);
-    expect(realAnatomySupports('af', { afType: 'pv' })).toBe(true);
-    expect(realAnatomySupports('af', { afType: 'pvSvc' })).toBe(false);
-    expect(realAnatomySupports('afl_cti')).toBe(true);
-    expect(realAnatomySupports('afl_cti_cw')).toBe(true);
+  it('症例ごとの形：AFL は右房を拡大した形、SVC トリガーの AF は SVC を延ばした形、ほかは元の形', () => {
+    expect(realAnatomyVariant('normal')).toBe('base');
+    expect(realAnatomyVariant('afRemodeled', { afType: 'pv' })).toBe('base');
+    expect(realAnatomyVariant('afRemodeled', { afType: 'pvSvc' })).toBe('svc');
+    expect(realAnatomyVariant('aflRemodeled')).toBe('afl');
   });
+
+  it('AF（SVC トリガー）：SVC を延ばした形で SVC は 20 mm 以上。PVI だけでは AF が続き、SVC の隔離（SVC と右房本体の境目）で止まる。洞結節は焼けない', () => {
+    const m = realAnatomyModel('svc')!;
+    const e = new SimulationEngine(m);
+    SCENARIOS.af.setupSubstrate(e, { afType: 'pvSvc' }); e.caseOptions = { afType: 'pvSvc' };
+    expect(svcLengthMm(e)).toBeGreaterThan(20);
+    const rf = (pts: { x: number; y: number; z: number }[]) => { for (const p of pts) { e.setPlacement('abl', { kind: 'free', point: p, heightMm: 1, rotationDeg: 0 }); e.ablation.rf = { powerW: 35, durationS: 30 }; if (e.ablation.start('rf') === null) { e.ablation.speed = 250; while (e.ablation.active) e.ablation.step(e.sampleMs); } } };
+    e.tick(6000);
+    rf(PV_NAMES.flatMap((pv) => pvRingPoints(e, pv, 4)));
+    e.tick(8000);
+    expect(e.rhythm.state).toBe('tachycardia');
+    rf(svcRingPoints(e, 4));
+    expect(svcIsolated(e)).toBe(true);
+    e.tick(8000);
+    expect(e.rhythm.state).not.toBe('tachycardia');
+    expect(e.ca.tissue.viability[e.sinusVertex]).toBeGreaterThan(0);
+  }, 300_000);
 
   it('通常型 AFL（反時計回り）：右房を拡大した形で CTI は 20 mm 以上。CS 口からのバーストで反時計回りの粗動（周期 220〜270 ms）、CTI の線で根治', () => {
     const m = realAnatomyModel('afl')!;

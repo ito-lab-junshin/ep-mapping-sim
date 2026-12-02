@@ -6,7 +6,7 @@ import { SYSTEMS } from '../systems';
 import { useSim } from './store';
 import { acquireNow, getAcquisition, getEngine, getGoalTracker, getPoints, placeCatheter, updateGoals, updateProtocol } from './engine';
 import { ctiLinePoints, pvRingPoints } from '../core/research/strategies';
-import { svcRingPoints, svcVertices } from '../core/arrhythmia/svc';
+import { svcLengthMm, svcRingPoints, svcVertices } from '../core/arrhythmia/svc';
 import { channelCutPoints, roofSubstrate } from '../core/arrhythmia/persistent';
 import { atFocusVertex } from '../core/arrhythmia/at';
 
@@ -94,7 +94,7 @@ const api = {
     svcRing: () => svcRingPoints(engine()),
     /** SVC の中（接合部から長さの 4 割の奥）の壁の点：環状カテーテルを置く */
     svcInside: () => {
-      const e = engine(), o = e.model.anatomy.ra.svc, len = e.model.dimensions.vein.svcLength ?? e.model.dimensions.vein.length;
+      const e = engine(), o = e.model.anatomy.ra.svc, len = svcLengthMm(e);
       const p = { x: o.center.x - o.axis.x * len * 0.4, y: o.center.y - o.axis.y * len * 0.4, z: o.center.z - o.axis.z * len * 0.4 };
       return e.query.closestPoint(p, svcVertices(e)).point;
     },

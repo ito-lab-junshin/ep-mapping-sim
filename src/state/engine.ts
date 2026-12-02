@@ -6,7 +6,7 @@ import type { ApSite } from '../core/params';
 import { AP_SITE_QUESTION } from '../core/arrhythmia/wpw';
 import { SimulationEngine } from '../core/sim/SimulationEngine';
 import { loadParametricSync } from '../core/geometry/ChamberLoader';
-import { loadRealAnatomy, realAnatomyModel, realAnatomySupports } from '../core/geometry/realAnatomy';
+import { loadRealAnatomy, realAnatomyModel, realAnatomyVariant } from '../core/geometry/realAnatomy';
 import type { Placement } from '../core/catheter/placement';
 import type { CatheterSpec } from '../core/catheter/catalog';
 import type { SystemTheme } from '../systems';
@@ -36,7 +36,7 @@ export function getEngine(id: ArrhythmiaId): SimulationEngine {
   if (!e) {
     const scenario = SCENARIOS[id];
     const st = useSim.getState();
-    const real = st.anatomySource === 'ct' && realAnatomySupports(id, st.caseOptions[id]) ? realAnatomyModel(scenario.anatomy === 'aflRemodeled' ? 'afl' : 'base') : null;
+    const real = st.anatomySource === 'ct' ? realAnatomyModel(realAnatomyVariant(scenario.anatomy, st.caseOptions[id])) : null;
     e = new SimulationEngine(real ?? loadParametricSync(scenario.anatomy));
     scenario.setupSubstrate(e, useSim.getState().caseOptions[id]);
     engines.set(id, e);

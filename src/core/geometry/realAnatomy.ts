@@ -2,7 +2,7 @@ import type { BiatrialModel } from './parametric/atria';
 import { loadGltfModel } from './gltf/GltfLoader';
 import { parseGltf, writeGlb } from './gltf/gltf';
 import type { LabelFile } from './gltf/labels';
-import type { ArrhythmiaId, CaseOptions } from '../types';
+import type { CaseOptions } from '../types';
 
 /**
  * 実形状の解剖モデル（解剖をリアルにする計画の A）。公開データから作った GLB とラベル JSON（public/models）を読み込む。
@@ -21,13 +21,21 @@ export const REAL_ANATOMY = {
  */
 export const REAL_AFL_RA = { raScale: 1.35 };
 
+/**
+ * SVC トリガーの AF の症例の実形状：このデータの SVC は心房のすぐ上で切られていて（領域の長さ 約 6 mm）、トリガーを置く遠位と
+ * 隔離の輪を置く接合部を分けられない。SVC の口から管を extendMm 延ばす（合計 約 20 mm。パラメトリックの afRemodeled の SVC と同じ長さ）。仮定値
+ */
+export const REAL_SVC_EXTENSION = { extendMm: 16, stepMm: 2 };
+
 let source: { glb: Uint8Array; labels: LabelFile } | null = null;
 let model: BiatrialModel | null = null;
 let aflModel: BiatrialModel | null = null;
+let svcModel: BiatrialModel | null = null;
 
 /** 実形状のモデル。variant 'afl' は右房を拡大した形（AFL の症例） */
-export function realAnatomyModel(variant: 'base' | 'afl' = 'base'): BiatrialModel | null {
+export function realAnatomyModel(variant: 'base' | 'afl' | 'svc' = 'base'): BiatrialModel | null {
   if (variant === 'base' || !source) return model;
+  if (variant === 'svc') return (svcModel ??= loadGltfModel(extendSvc(source.glb, REAL_SVC_EXTENSION.extendMm, REAL_SVC_EXTENSION.stepMm), source.labels, { name: `${REAL_ANATOMY.id}_svc` }).model);
   return (aflModel ??= loadGltfModel(enlargeRa(source.glb, REAL_AFL_RA.raScale), source.labels, { name: `${REAL_ANATOMY.id}_afl` }).model);
 }
 
@@ -35,6 +43,7 @@ export function realAnatomyModel(variant: 'base' | 'afl' = 'base'): BiatrialMode
 export function setRealAnatomy(glb: ArrayBuffer | Uint8Array, labels: LabelFile): BiatrialModel {
   source = { glb: glb instanceof Uint8Array ? glb : new Uint8Array(glb), labels };
   aflModel = null;
+  svcModel = null;
   model = loadGltfModel(glb, labels, { name: REAL_ANATOMY.id }).model;
   return model;
 }
@@ -71,12 +80,67 @@ export async function loadRealAnatomy(baseUrl: string): Promise<BiatrialModel> {
   return setRealAnatomy(g, l);
 }
 
+/** 症例に使う実形状の型：AFL は右房を拡大した形、SVC トリガーの AF は SVC を延ばした形、ほかは元の形 */
+export function realAnatomyVariant(anatomy: string, options: CaseOptions = {}): 'base' | 'afl' | 'svc' {
+  if (anatomy === 'aflRemodeled') return 'afl';
+  if (options.afType === 'pvSvc') return 'svc';
+  return 'base';
+}
+
 /**
- * 実形状で確かめた症例（誘発・標準の通電・根治判定）。通常型 AFL（反時計回り・時計回り）は右房を拡大した形（REAL_AFL_RA）で使う。
- * それ以外は実形状を選んでもパラメトリックの形で開く：
- *  - AF の SVC トリガー：このデータの SVC の管が短く、SVC のスリーブ・隔離を置けない
+ * GLB の RA のメッシュの SVC の口（最も頭側の開口）から、口の形のまま管を軸の向きに extendMm 延ばす（stepMm ごとの輪）。
+ * 新しい三角形の向きは、口の縁の三角形と揃える。LA と RA のほかの部分はそのまま
  */
-export function realAnatomySupports(id: ArrhythmiaId, options: CaseOptions = {}): boolean {
-  if (id === 'af' && options.afType === 'pvSvc') return false;
-  return true;
+export function extendSvc(glb: Uint8Array, extendMm: number, stepMm: number): Uint8Array {
+  const prims = parseGltf(glb);
+  const meshes = prims.map((p) => {
+    let mm = Float32Array.from(p.positions, (x) => x * 1000);
+    let idx = p.indices;
+    if (p.name === 'RA') {
+      const n = mm.length / 3;
+      // 縁の辺（1 つの三角形にしか使われない辺）を、三角形の中の向きのまま集める
+      const count = new Map<string, number>(), dir = new Map<string, [number, number]>();
+      for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) {
+        const k = a < b ? `${a},${b}` : `${b},${a}`;
+        count.set(k, (count.get(k) ?? 0) + 1); dir.set(k, [a, b]);
+      }
+      const edges = [...count.entries()].filter(([, c]) => c === 1).map(([k]) => dir.get(k)!);
+      // 縁を輪に分け、重心が最も頭側（+y）の輪を SVC とする
+      const adj = new Map<number, number[]>();
+      for (const [a, b] of edges) { (adj.get(a) ?? adj.set(a, []).get(a)!).push(b); (adj.get(b) ?? adj.set(b, []).get(b)!).push(a); }
+      const seen = new Set<number>(), loops: number[][] = [];
+      for (const v of adj.keys()) {
+        if (seen.has(v)) continue;
+        const stack = [v], comp: number[] = [];
+        while (stack.length) { const x = stack.pop()!; if (seen.has(x)) continue; seen.add(x); comp.push(x); stack.push(...adj.get(x)!); }
+        loops.push(comp);
+      }
+      const centroid = (vs: number[]) => { let x = 0, y = 0, z = 0; for (const v of vs) { x += mm[3 * v]; y += mm[3 * v + 1]; z += mm[3 * v + 2]; } return { x: x / vs.length, y: y / vs.length, z: z / vs.length }; };
+      const svcLoop = loops.reduce((a, b) => (centroid(b).y > centroid(a).y ? b : a));
+      const inLoop = new Set(svcLoop);
+      const c = centroid(svcLoop), raC = centroid(Array.from({ length: n }, (_, i) => i));
+      let ax = { x: c.x - raC.x, y: c.y - raC.y, z: c.z - raC.z };
+      const l = Math.hypot(ax.x, ax.y, ax.z); ax = { x: ax.x / l, y: ax.y / l, z: ax.z / l };
+      const steps = Math.max(1, Math.round(extendMm / stepMm));
+      const loopEdges = edges.filter(([a, b]) => inLoop.has(a) && inLoop.has(b));
+      const newPos: number[] = Array.from(mm), newIdx: number[] = Array.from(idx);
+      let prev = new Map<number, number>(svcLoop.map((v) => [v, v]));
+      for (let k = 1; k <= steps; k++) {
+        const cur = new Map<number, number>();
+        for (const v of svcLoop) {
+          cur.set(v, newPos.length / 3);
+          newPos.push(mm[3 * v] + ax.x * stepMm * k, mm[3 * v + 1] + ax.y * stepMm * k, mm[3 * v + 2] + ax.z * stepMm * k);
+        }
+        // 縁の辺 (a, b) は既存の三角形で a → b。新しい四角形は b → a の向きで（向きを揃える）
+        for (const [a, b] of loopEdges) {
+          const a0 = prev.get(a)!, b0 = prev.get(b)!, a1 = cur.get(a)!, b1 = cur.get(b)!;
+          newIdx.push(b0, a0, a1, b0, a1, b1);
+        }
+        prev = cur;
+      }
+      mm = Float32Array.from(newPos); idx = Uint32Array.from(newIdx);
+    }
+    return { name: p.name, positionsMm: mm, indices: idx };
+  });
+  return writeGlb(meshes);
 }
