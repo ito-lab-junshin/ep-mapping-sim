@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit && tsc -p e2e --noEmit",
     "e2e": "vite build && playwright test --trace off",
     "batch": "vite-node scripts/batch.ts --",
-    "export-gltf": "vite-node scripts/export-gltf.ts --"
+    "export-gltf": "vite-node scripts/export-gltf.ts --",
+    "accept": "vite-node scripts/acceptance.ts --"
   },
   "dependencies": {
     "@react-three/drei": "^9.117.3",
