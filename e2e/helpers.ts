@@ -13,6 +13,8 @@ export async function open(page: Page, query = ''): Promise<Opened> {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   const q = new URLSearchParams(query);
   q.set('e2e', '1');
+  // 既存の E2E は従来の 3 区画の画面を前提にしている（各社風の画面は e2e/layouts.spec.ts で別に確かめる）
+  if (!q.has('layout')) q.set('layout', 'classic');
   await page.goto(`/?${q.toString()}`);
   await page.waitForFunction(() => !!(window as any).__ep);
   await expect(page.locator('canvas').first()).toBeVisible();

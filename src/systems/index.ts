@@ -8,15 +8,27 @@ import type { ChannelGroup, MappingSystemId } from '../core/types';
  * 画面構成・配色・用語は公開情報から受ける印象を「風」に再現したもので、
  * 内部アルゴリズムは一切再現していない（docs/DESIGN.md §8）。
  */
+/**
+ * 画面レイアウト（docs/SYSTEM_LAYOUTS.md）。'classic' は従来の 3 区画（操作パネル・3D・EGM）。
+ * 各社風のレイアウトは src/layouts/<id>/ にあり、App はテーマの layout を見て切り替えるだけ。
+ */
+export type LayoutId = 'classic' | 'carto' | 'ensite' | 'opal';
+
 export interface SystemTheme {
   id: MappingSystemId;
   name: string;
   vendorNote: string;
+  /** 画面レイアウト。UI の分岐はこの 1 か所（src/layouts/index.tsx）だけ */
+  layout: LayoutId;
   colors: {
     background: string;   // 3D ビュー背景
     panel: string;        // パネル背景
     text: string;
     accent: string;
+    /** 各社風レイアウトの枠（メニューバー・タブの地）とその文字色、選択中のタブ */
+    chrome: string;
+    chromeText: string;
+    tabActive: string;
     egmGrid: string;
     /** EGM パネルの波形色（チャンネル群ごと） */
     egmTrace: Record<ChannelGroup, string>;
@@ -70,8 +82,10 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
     id: 'carto',
     name: 'CARTO 風',
     vendorNote: 'Biosense Webster CARTO® の画面構成を参考にした非公式テーマ',
+    layout: 'carto',
     colors: {
-      background: '#1b1f27', panel: '#262b36', text: '#e8eaf0', accent: '#f5c542',
+      background: '#050607', panel: '#262b36', text: '#e8eaf0', accent: '#f5c542',
+      chrome: '#2b2d30', chromeText: '#e8eaf0', tabActive: '#d9772b',
       egmGrid: '#2f3542',
       egmTrace: { ecg: '#e8eaf0', hra: '#ffd166', his: '#f5f5f5', cs: '#3cd13c', halo: '#e8a33c', map: '#c792ea', abl: '#ff5a5a', rv: '#4fc3f7' },
       activationRamp: ['#ff2a2a', '#ffb000', '#f2f200', '#3cd13c', '#1ea8ff', '#8a3cff'],
@@ -93,8 +107,10 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
     id: 'ensite',
     name: 'EnSite 風',
     vendorNote: 'Abbott EnSite™ X の画面構成を参考にした非公式テーマ',
+    layout: 'classic',
     colors: {
       background: '#0f1a2b', panel: '#162338', text: '#e6eef8', accent: '#39b6ff',
+      chrome: '#23262b', chromeText: '#e6eef8', tabActive: '#d9892b',
       egmGrid: '#1f3350',
       egmTrace: { ecg: '#ffffff', hra: '#ffff33', his: '#ff66ff', cs: '#33ff66', halo: '#66d9ff', map: '#ffa64d', abl: '#ff4d4d', rv: '#39b6ff' },
       activationRamp: ['#ffffff', '#ff4d4d', '#ffa500', '#ffff33', '#33ff66', '#3399ff', '#9933ff'],
@@ -116,8 +132,10 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
     id: 'opal',
     name: 'OPAL HDx 風',
     vendorNote: 'Boston Scientific OPAL HDx™ の画面構成を参考にした非公式テーマ',
+    layout: 'classic',
     colors: {
       background: '#101418', panel: '#1a2027', text: '#eef2f5', accent: '#38d39f',
+      chrome: '#d9dcdf', chromeText: '#1f2327', tabActive: '#2d6cdf',
       egmGrid: '#263038',
       egmTrace: { ecg: '#eef2f5', hra: '#ffe81a', his: '#c39bff', cs: '#3ddc84', halo: '#ffc94d', map: '#ff9f1a', abl: '#ff3355', rv: '#1ab3ff' },
       activationRamp: ['#ff3355', '#ff9f1a', '#ffe81a', '#3ddc84', '#1ab3ff', '#7a5cff'],

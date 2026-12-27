@@ -3,7 +3,8 @@ import { setAnatomySource } from './engine';
 import { useSim } from './store';
 import { SCENARIOS } from '../core/arrhythmia';
 import { defaultProtocol, type ProtocolConfig } from '../core/pacing/ProtocolSession';
-import type { ArrhythmiaId } from '../core/types';
+import type { ArrhythmiaId, MappingSystemId } from '../core/types';
+import { SYSTEMS } from '../systems';
 import { AF_TYPE_IDS, AP_SITE_IDS, type AfType, type ApSite } from '../core/params';
 import type { PacingSite } from '../core/sim/SimulationEngine';
 
@@ -28,6 +29,10 @@ export function readUrl() {
   const aft = q.get('aftype') as AfType | null;
   if (aft && AF_TYPE_IDS.includes(aft)) s.setCaseOptionsRaw('af', { afType: aft });
   if (q.get('anat') === 'ct') void setAnatomySource('ct');
+  // 画面：マッピングシステム（system=carto|ensite|opal）と、レイアウトの上書き（layout=classic：従来の 3 区画。E2E はこちら）
+  const sys = q.get('system') as MappingSystemId | null;
+  if (sys && SYSTEMS[sys]) s.setSystem(sys);
+  if (q.get('layout') === 'classic') s.setLayoutOverride('classic');
   const kind = q.get('kind');
   if (kind === 'extrastimulus' || kind === 'burst') {
     const cfg = defaultProtocol(kind, (q.get('site') as PacingSite) ?? 'HRA') as unknown as Record<string, number | string | null>;
@@ -44,9 +49,13 @@ export function useUrlSync() {
   const protocol = useSim((s) => s.protocol);
   const options = useSim((s) => s.caseOptions[s.arrhythmia]);
   const anatomy = useSim((s) => s.anatomySource);
+  const system = useSim((s) => s.system);
+  const layoutOverride = useSim((s) => s.layoutOverride);
   useEffect(() => {
     const q = new URLSearchParams();
     q.set('case', arrhythmia);
+    q.set('system', system);
+    if (layoutOverride === 'classic') q.set('layout', 'classic');
     if (arrhythmia === 'wpw' && options?.apSite) {
       q.set('ap', options.apSite);
       if (options.apHidden) q.set('aphide', '1');
@@ -61,5 +70,5 @@ export function useUrlSync() {
       if (protocol.s3Ms !== null) q.set('s3', String(protocol.s3Ms));
     }
     window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`);
-  }, [arrhythmia, protocol, options, anatomy]);
+  }, [arrhythmia, protocol, options, anatomy, system, layoutOverride]);
 }

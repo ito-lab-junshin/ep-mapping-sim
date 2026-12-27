@@ -1,0 +1,74 @@
+/* CARTO 風レイアウト（docs/SYSTEM_LAYOUTS.md §1）。配色はテーマから CSS 変数で受ける */
+.carto {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 360px;
+  grid-template-rows: auto minmax(0, 1fr) 190px 26px;
+  grid-template-areas:
+    "top top top"
+    "left map right"
+    "bottom bottom right"
+    "status status status";
+  height: 100vh;
+  background: var(--chrome);
+  color: var(--chrome-text);
+  font-size: 12px;
+}
+.carto-top { grid-area: top; background: var(--chrome); border-bottom: 1px solid rgba(0,0,0,0.5); }
+.carto-menu { display: flex; gap: 14px; padding: 3px 10px; font-size: 11px; opacity: 0.85; }
+.carto-brand { font-weight: 700; opacity: 1; margin-right: 12px; }
+.carto-tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 8px; background: rgba(0,0,0,0.25); }
+.carto-tabs button {
+  background: transparent; color: var(--chrome-text); border: 0; border-bottom: 3px solid transparent;
+  padding: 6px 18px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; opacity: 0.7;
+}
+.carto-tabs button:hover { opacity: 1; }
+.carto-tabs button.active { opacity: 1; border-bottom-color: var(--tab-active); background: rgba(255,255,255,0.05); }
+.carto-routed, .carto-mapname { margin-left: auto; align-self: center; padding: 0 10px; font-size: 11px; opacity: 0.8; }
+.carto-mapname { margin-left: 0; font-weight: 700; opacity: 1; }
+
+.carto-left { grid-area: left; background: var(--chrome); border-right: 1px solid rgba(0,0,0,0.5); overflow: hidden; }
+.carto-map { grid-area: map; position: relative; background: var(--map-bg); min-height: 0; }
+.carto-right { grid-area: right; display: flex; flex-direction: column; min-height: 0; background: var(--chrome); border-left: 1px solid rgba(0,0,0,0.5); }
+.carto-bottom { grid-area: bottom; min-height: 0; border-top: 1px solid rgba(0,0,0,0.5); display: flex; }
+.carto-bottom .egm { flex: 1; min-height: 0; height: 100%; }
+.carto-status { grid-area: status; display: flex; gap: 16px; align-items: center; padding: 0 10px; font-size: 11px; background: rgba(0,0,0,0.35); }
+.carto-status-numbers { margin-left: auto; display: flex; gap: 14px; }
+.carto-status-numbers b { font-variant-numeric: tabular-nums; }
+
+/* 右列 */
+.carto-numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 6px; padding: 4px; background: rgba(0,0,0,0.35); border-radius: 3px; }
+.carto-numbers div { text-align: center; }
+.carto-numbers dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.carto-numbers dt { font-size: 10px; opacity: 0.7; }
+.carto-live { height: 205px; flex: 0 0 auto; margin: 0 6px; border: 1px solid rgba(0,0,0,0.5); }
+.carto-live .egm { height: 100%; }
+.carto-work { flex: 1; min-height: 0; overflow-y: auto; margin: 6px; padding: 8px; background: var(--panel); color: var(--text); border-radius: 3px; }
+.carto-work h2 { font-size: 12px; margin: 12px 0 4px; text-transform: none; opacity: 0.8; }
+
+/* 左の縦帯 */
+.rf-strip { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 4px; height: 100%; box-sizing: border-box; }
+.rf-bars { display: flex; gap: 6px; height: 160px; }
+.rf-bar { display: flex; flex-direction: column; align-items: center; width: 14px; font-size: 9px; }
+.rf-bar-track { flex: 1; width: 10px; background: rgba(255,255,255,0.08); border-radius: 2px; display: flex; flex-direction: column-reverse; overflow: hidden; }
+.rf-bar-fill { width: 100%; transition: height 0.2s; }
+.rf-bar-label { margin-top: 3px; opacity: 0.7; }
+.rf-bar-value { font-variant-numeric: tabular-nums; font-weight: 700; }
+.rf-strip:not(.active) .rf-bar-fill { opacity: 0.35; }
+.rf-dial { display: flex; flex-direction: column; align-items: center; color: var(--chrome-text); }
+.rf-caption { font-size: 9px; opacity: 0.7; }
+.rf-counter { display: flex; flex-direction: column; align-items: center; font-size: 9px; opacity: 0.85; }
+.rf-counter b { font-size: 16px; }
+
+/* 通電中の数値帯 */
+.carto-abl-overlay {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; gap: 18px; padding: 6px 16px; background: rgba(10,12,14,0.78); border: 1px solid; border-radius: 4px;
+  color: #f2f4f8; pointer-events: none;
+}
+.carto-abl-overlay div { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+.carto-abl-overlay span { font-size: 10px; opacity: 0.7; }
+.carto-abl-overlay b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.carto-abl-overlay .msg { font-size: 11px; max-width: 220px; align-items: flex-start; }
+
+/* EGM の小型表示（右列のリアルタイム） */
+.egm-compact .egm-toolbar { display: none; }

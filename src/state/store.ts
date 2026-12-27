@@ -19,6 +19,8 @@ export const DEFAULT_MAP_SETTINGS: MapSettings = {
 
 interface SimState {
   system: MappingSystemId;
+  /** 画面レイアウトの上書き：auto はテーマの layout、classic は従来の 3 区画（URL の layout=classic、E2E はこちら） */
+  layoutOverride: 'auto' | 'classic';
   arrhythmia: ArrhythmiaId;
   /** 症例ごとの選択肢（WPW の副伝導路の部位・部位を伏せるか）。変えると症例を作り直す（state/engine.ts の setCaseOptions） */
   caseOptions: Partial<Record<ArrhythmiaId, CaseOptions>>;
@@ -88,6 +90,7 @@ interface SimState {
   /** カテーテル配置が変わるたびに増える（UI の再描画用） */
   placementTick: number;
   setSystem: (s: MappingSystemId) => void;
+  setLayoutOverride: (l: 'auto' | 'classic') => void;
   setArrhythmia: (a: ArrhythmiaId) => void;
   setCaseOptionsRaw: (id: ArrhythmiaId, o: CaseOptions) => void;
   setEnergy: (e: EnergyId) => void;
@@ -130,6 +133,7 @@ interface SimState {
 
 export const useSim = create<SimState>((set) => ({
   system: 'carto',
+  layoutOverride: 'auto',
   arrhythmia: 'af',
   caseOptions: {},
   caseVersion: 0,
@@ -169,6 +173,7 @@ export const useSim = create<SimState>((set) => ({
   hoveredRegion: null,
   placementTick: 0,
   setSystem: (system) => set({ system }),
+  setLayoutOverride: (layoutOverride) => set({ layoutOverride }),
   setArrhythmia: (arrhythmia) => set({ arrhythmia, tachycardia: 'sinus', activeCatheter: null, protocol: null, cureChecks: null }),
   setCaseOptionsRaw: (id, o) => set((s) => ({ caseOptions: { ...s.caseOptions, [id]: o }, protocol: s.arrhythmia === id ? null : s.protocol })),
   setEnergy: (energy) => set({ energy }),

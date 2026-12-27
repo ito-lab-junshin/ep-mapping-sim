@@ -27,9 +27,22 @@ interface Snapshot { endTime: number; data: Float32Array[] }
  * 描画は requestAnimationFrame でエンジンのリングバッファを直接読み、React の再描画は起こさない。
  * フリーズ中（シミュレーションは継続）にクリックで 2 点キャリパーを置き、間隔 ms を測る。
  */
-export function EgmPanel() {
+export interface EgmPanelProps {
+  /** 小さな窓（各社風レイアウトの右側のリアルタイム表示）：ツールバーを出さず、スイープ速度を固定する */
+  compact?: boolean;
+  /** compact のときのスイープ速度 mm/s（省略時は設定値） */
+  sweep?: SweepSpeed;
+  /** 下の注意書きを出さない */
+  hideNote?: boolean;
+  /** 表示するチャンネル群を絞る（省略時は全部） */
+  groups?: ChannelGroup[];
+}
+
+export function EgmPanel({ compact = false, sweep, hideNote = false, groups }: EgmPanelProps = {}) {
   const theme = SYSTEMS[useSim((s) => s.system)];
-  const { ecgLeadCount, sweepSpeed, gain, frozen, setSweepSpeed, setGain, setFrozen } = useSim();
+  const { ecgLeadCount, gain, frozen, setSweepSpeed, setGain, setFrozen } = useSim();
+  const sweepSetting = useSim((s) => s.sweepSpeed);
+  const sweepSpeed: SweepSpeed = compact && sweep ? sweep : sweepSetting;
   const engine = useEngine();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const snapshot = useRef<Snapshot | null>(null);
@@ -39,12 +52,13 @@ export function EgmPanel() {
   const rows = useMemo(() => {
     const leads = ecgLeadsFor(ecgLeadCount);
     return engine.channels.filter((c) => {
+      if (groups && !groups.includes(c.group)) return false;
       if (c.group === 'ecg') return (leads as string[]).includes(c.id);
       const spec = engine.spec(c.catheterId);
       return !!spec && spec.catheter.placed && catheterAvailable(spec, theme);
     });
     // placementTick：カテーテルを置いた・外したときに行を作り直す
-  }, [engine, ecgLeadCount, theme, placementTick]);
+  }, [engine, ecgLeadCount, theme, placementTick, groups]);
 
   // フリーズした瞬間のバッファを写し取る
   useEffect(() => {
@@ -96,8 +110,8 @@ export function EgmPanel() {
   const measured = calipers.length === 2 ? caliper(calipers[0], calipers[1], sweepSpeed) : null;
 
   return (
-    <section className="egm" style={{ background: theme.colors.panel, color: theme.colors.text }}>
-      <div className="egm-toolbar" style={{ borderColor: theme.colors.egmGrid }}>
+    <section className={compact ? 'egm egm-compact' : 'egm'} style={{ background: theme.colors.panel, color: theme.colors.text }}>
+      {!compact && <div className="egm-toolbar" style={{ borderColor: theme.colors.egmGrid }}>
         <label>スイープ
           <select value={sweepSpeed} onChange={(e) => setSweepSpeed(Number(e.target.value) as SweepSpeed)}>
             {SWEEP_SPEEDS_MM_S.map((s) => <option key={s} value={s}>{s} mm/s</option>)}
@@ -115,10 +129,10 @@ export function EgmPanel() {
             ? `キャリパー ${Math.round(measured.ms)} ms（${Math.round(measured.bpm)} bpm）`
             : frozen ? '波形をクリックしてキャリパーを 2 本置く' : 'クリックでフリーズ＋キャリパー'}
         </span>
-        <span className="egm-note">教育用モデル：実機の波形・アルゴリズムではありません</span>
-      </div>
+        {!hideNote && <span className="egm-note">教育用モデル：実機の波形・アルゴリズムではありません</span>}
+      </div>}
       <div className="egm-scroll">
-        <canvas ref={canvasRef} className="egm-canvas" data-testid="egm-canvas" data-rows={rows.length} data-labels={rows.map((r) => r.id).join(",")} onClick={onClick} style={{ minHeight: rows.length * MIN_ROW_PX }} />
+        <canvas ref={canvasRef} className="egm-canvas" data-testid={compact ? "egm-canvas-live" : "egm-canvas"} data-rows={rows.length} data-labels={rows.map((r) => r.id).join(",")} onClick={onClick} style={{ minHeight: rows.length * MIN_ROW_PX }} />
       </div>
     </section>
   );
