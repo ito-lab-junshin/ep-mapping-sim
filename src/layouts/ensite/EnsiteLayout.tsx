@@ -149,7 +149,7 @@ export function EnsiteLayout() {
             <div><span>貫壁性</span><b>{fmt(rf?.transmuralityPct)}</b><small>%</small></div>
             <div><span>{theme.terms.lesionTag}</span><b>{lesions}</b></div>
           </div>
-          <AblationGraph metrics={m} active={active} height={64} />
+          <AblationGraph metrics={m} active={active} height={64} showForce={theme.features.contactForce} />
         </div>
         {active && rf && (
           <div className="ensite-rfstrip" aria-live="polite">

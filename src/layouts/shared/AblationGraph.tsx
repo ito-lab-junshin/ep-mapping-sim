@@ -8,7 +8,7 @@ const WINDOW_S = 60;
  * 通電中のインピーダンス（黄）と接触圧（白）の時間経過のグラフ（実機の通電画面の下段にある帯）。
  * 通電が始まるたびに描き直し、止まった後も最後の通電の波形を残す。地は黒。
  */
-export function AblationGraph({ metrics, active, height = 70 }: { metrics: AblationMetrics | null; active: boolean; height?: number }) {
+export function AblationGraph({ metrics, active, height = 70, showForce = true }: { metrics: AblationMetrics | null; active: boolean; height?: number; /** 接触圧の線を描くか（接触圧のないシステム風では false） */ showForce?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const samples = useRef<Sample[]>([]);
   const lastT = useRef(-1);
@@ -38,11 +38,12 @@ export function AblationGraph({ metrics, active, height = 70 }: { metrics: Ablat
       ctx.stroke();
     };
     line('imp', '#f5d64a', 60, 180);
-    line('force', '#ffffff', 0, 40);
+    if (showForce) line('force', '#ffffff', 0, 40);
     ctx.fillStyle = '#9aa3b2'; ctx.font = '10px sans-serif';
-    ctx.fillText('Imp (Ω) 60–180', 6, 11); ctx.fillStyle = '#ffffff'; ctx.fillText('Force (g) 0–40', 96, 11);
+    ctx.fillText('Imp (Ω) 60–180', 6, 11);
+    if (showForce) { ctx.fillStyle = '#ffffff'; ctx.fillText('Force (g) 0–40', 96, 11); }
     ctx.fillStyle = '#9aa3b2'; ctx.fillText(`0–${WINDOW_S} s`, w - 44, h - 4);
-  }, [metrics, active]);
+  }, [metrics, active, showForce]);
 
   return <canvas ref={canvas} className="abl-graph" style={{ width: '100%', height }} aria-label="通電中のインピーダンスと接触圧の推移" />;
 }

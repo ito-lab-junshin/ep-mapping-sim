@@ -6,6 +6,7 @@ import { SYSTEMS, type LayoutId } from '../systems';
 import { useSim } from '../state/store';
 import { CartoLayout } from './carto/CartoLayout';
 import { EnsiteLayout } from './ensite/EnsiteLayout';
+import { OpalLayout } from './opal/OpalLayout';
 
 /** 従来の 3 区画（操作パネル・3D・EGM）。E2E と「画面構成：クラシック」はこちら */
 export function ClassicLayout() {
@@ -27,7 +28,7 @@ export const LAYOUTS: Record<LayoutId, ComponentType> = {
   classic: ClassicLayout,
   carto: CartoLayout,
   ensite: EnsiteLayout,
-  opal: ClassicLayout,   // Phase 9-3 で OPAL HDx 風に差し替える
+  opal: OpalLayout,
 };
 
 /** 今の画面レイアウト：テーマの layout を、設定（画面構成：クラシック）で上書きできる */

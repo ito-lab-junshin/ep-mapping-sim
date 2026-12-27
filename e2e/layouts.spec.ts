@@ -101,8 +101,35 @@ test('EnSite X 風：ブロンズの帯・縦長カラーバー・2 視点・右
   expectNoErrors(o);
 });
 
-test('OPAL HDx 風：現時点では従来の 3 区画（Phase 9-3 で差し替え）', async ({ page }) => {
-  const o = await open(page, 'system=opal&layout=auto');
-  await expect(page.locator('.layout')).toBeVisible();
+test('OPAL HDx 風：CL の大きな表示・拍受け入れパネル・2 面・Accept で 1 拍を取得・通電の帯', async ({ page }) => {
+  const o = await open(page, 'system=opal&case=af&layout=auto');
+  await expect(page.locator('[data-layout="opal"]')).toBeVisible();
+  await expect(page.locator('.opal-cl b')).not.toHaveText('—');
+  await expect(page.locator('.opal-beat')).toContainText('Beat Acceptance');
+  await expect(page.locator('.opal-view canvas')).toHaveCount(2);
+  await expect(page.locator('.opal-dial')).toHaveCount(1);
+
+  // ABL を LA の壁に当てて Accept → ビートが 1 つ増える
+  await page.evaluate(() => { const ep = (window as any).__ep; ep.place('abl', { vertex: ep.points.laWall(8)[0] }); ep.advance(800); });
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect.poll(async () => (await state(page)).points).toBeGreaterThan(0);
+  await expect(page.locator('.opal-accepted')).toContainText('取得');
+
+  // Ablation タブ（琥珀）→ 通電で下の帯（DirectSense 風・低下・貫壁性）とグラフが出る
+  await page.getByRole('tab', { name: 'Ablation' }).click();
+  await expect(page.locator('[data-tutorial="ablation"]')).toBeVisible();
+  await page.evaluate(() => {
+    const ep = (window as any).__ep; const e = ep.engine(); const pt = ep.points.pvRing('LSPV', 5)[0];
+    e.setPlacement('abl', { kind: 'free', point: pt, heightMm: 1, rotationDeg: 0 });
+    e.ablation.rf = { powerW: 30, durationS: 30 }; e.ablation.start('rf');
+  });
+  await advance(page, 2000);
+  await expect(page.locator('.opal-ablrow')).toContainText('低下');
+  await expect(page.locator('.opal-ablrow canvas.abl-graph')).toBeVisible();
+  await page.evaluate(() => (window as any).__ep.engine().ablation.stop());
+
+  // チュートリアルを始めると手順の対象のタブへ（手順 1 は症例 → Study）
+  await page.getByRole('button', { name: 'チュートリアルを始める' }).click();
+  await expect(page.getByRole('tab', { name: 'Study' })).toHaveAttribute('aria-selected', 'true');
   expectNoErrors(o);
 });
