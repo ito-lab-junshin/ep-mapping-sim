@@ -55,10 +55,43 @@ test('画面構成：CARTO 風でも「クラシック」を選ぶと従来の 3
   expectNoErrors(o);
 });
 
-test('EnSite 風・OPAL HDx 風：現時点では従来の 3 区画（Phase 9-2・9-3 で差し替え）', async ({ page }) => {
-  for (const sys of ['ensite', 'opal']) {
-    const o = await open(page, `system=${sys}&layout=auto`);
-    await expect(page.locator('.layout')).toBeVisible();
-    expectNoErrors(o);
-  }
+test('EnSite X 風：ブロンズの帯・縦長カラーバー・2 視点・右端の縦タブが出て、通電中に赤枠の数値帯が出る', async ({ page }) => {
+  const o = await open(page, 'system=ensite&case=af&layout=auto');
+  await expect(page.locator('[data-layout="ensite"]')).toBeVisible();
+  await expect(page.locator('.ensite-band')).toContainText('Map 1');
+  await expect(page.locator('.ensite-vbar-ramp')).toBeVisible();
+  await expect(page.locator('.ensite-view canvas')).toHaveCount(2);
+  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
+
+  // 縦タブ Lesions → 通電の欄。通電を始めると赤枠の数値帯が出て、止めると消える
+  await page.getByRole('tab', { name: 'Lesions' }).click();
+  await expect(page.locator('[data-tutorial="ablation"]')).toBeVisible();
+  await page.evaluate(() => {
+    const ep = (window as any).__ep; const e = ep.engine(); const pt = ep.points.pvRing('LSPV', 5)[0];
+    e.setPlacement('abl', { kind: 'free', point: pt, heightMm: 1, rotationDeg: 0 });
+    e.ablation.rf = { powerW: 30, durationS: 30 }; e.ablation.start('rf');
+  });
+  await advance(page, 2000);
+  await expect(page.locator('.ensite-rfstrip')).toContainText('Power');
+  await page.evaluate(() => (window as any).__ep.engine().ablation.stop());
+  await advance(page, 500);
+  await expect(page.locator('.ensite-rfstrip')).toHaveCount(0);
+
+  // 同じタブをもう一度押すとパネルが閉じ、1 面にすると 3D は 1 つ
+  await page.getByRole('tab', { name: 'Lesions' }).click();
+  await expect(page.locator('.ensite-side')).toHaveCount(0);
+  await page.getByRole('button', { name: '1 面にする' }).click();
+  await expect(page.locator('.ensite-view canvas')).toHaveCount(1);
+
+  // チュートリアルを始めると手順の対象のタブへ（手順 1 は症例 → Setup）
+  await page.getByRole('tab', { name: 'Review' }).click();
+  await page.getByRole('button', { name: 'チュートリアルを始める' }).click();
+  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
+  expectNoErrors(o);
+});
+
+test('OPAL HDx 風：現時点では従来の 3 区画（Phase 9-3 で差し替え）', async ({ page }) => {
+  const o = await open(page, 'system=opal&layout=auto');
+  await expect(page.locator('.layout')).toBeVisible();
+  expectNoErrors(o);
 });

@@ -1,7 +1,7 @@
 import { SYSTEMS } from '../../systems';
 import { useSim } from '../../state/store';
 import { ABLATION } from '../../core/params';
-import { useLive } from './useLive';
+import { useLive } from '../shared/useLive';
 
 const fmt = (x: number | undefined | null, d = 0) => (x == null || !Number.isFinite(x) ? '—' : x.toFixed(d));
 

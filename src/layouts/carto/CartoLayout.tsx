@@ -19,7 +19,7 @@ import { RfStrip } from './RfStrip';
 import { NumbersBox, StatusNumbers } from './NumbersBox';
 import { AblationOverlay } from './AblationOverlay';
 import { MapHud } from './MapHud';
-import { PointsTable } from './PointsTable';
+import { PointsTable } from '../shared/PointsTable';
 import './carto.css';
 
 /** 作業タブ（docs/SYSTEM_LAYOUTS.md §1 の②）。Setup は実機のメニューにあたる準備の欄 */
@@ -96,7 +96,7 @@ export function CartoLayout() {
         <MapHud />
         <AblationOverlay />
         {dialogOpen && (
-          <div className="carto-dialog panel" role="dialog" aria-label={TABS.find((t) => t.id === tab)?.label} data-tab={tab}>
+          <div className="carto-dialog" role="dialog" aria-label={TABS.find((t) => t.id === tab)?.label} data-tab={tab}>
             <div className="carto-dialog-title">
               <span>{TABS.find((t) => t.id === tab)?.label}</span>
               <button type="button" aria-label="閉じる" onClick={() => setDialogOpen(false)}>×</button>

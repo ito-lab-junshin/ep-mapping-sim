@@ -11,14 +11,14 @@ html, body, #root { margin: 0; height: 100%; }
 }
 .panel { grid-row: 1 / span 2; padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .panel h1 { font-size: 16px; font-weight: 600; margin: 0 0 8px; letter-spacing: 0.02em; }
-.panel h2 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; opacity: 0.8; }
-.panel label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.9; }
-.panel select, .panel button {
+.panel h2, .carto-work h2 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; opacity: 0.8; }
+.panel label, .carto-work label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: 0.9; }
+.panel select, .panel button, .carto-work select, .carto-work button {
   font: inherit; padding: 6px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);
   background: rgba(255,255,255,0.06); color: inherit;
 }
-.panel button { cursor: pointer; }
-.panel ol { margin: 0; padding-left: 18px; line-height: 1.5; }
+.panel button, .carto-work button { cursor: pointer; }
+.panel ol, .carto-work ol { margin: 0; padding-left: 18px; line-height: 1.5; }
 .panel .note { font-size: 11px; opacity: 0.55; margin: -6px 0 0; }
 .layout > * { min-width: 0; }
 .view { position: relative; min-height: 0; }
@@ -49,7 +49,7 @@ html, body, #root { margin: 0; height: 100%; }
 .tray-status { font-size: 11px; opacity: 0.7; text-align: right; }
 .panel .slider span { display: flex; justify-content: space-between; }
 .panel .slider b { font-weight: 500; font-variant-numeric: tabular-nums; }
-.panel input[type="range"] { width: 100%; }
+.panel input[type="range"], .carto-work input[type="range"] { width: 100%; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: auto 50vh 360px; }
   .panel { grid-row: auto; }
@@ -58,7 +58,7 @@ html, body, #root { margin: 0; height: 100%; }
 .panel .row { display: flex; gap: 8px; }
 .panel .row button { flex: 1; }
 .panel .check { flex-direction: row; align-items: center; gap: 6px; }
-.panel button.link { border: none; background: none; padding: 0 4px; text-decoration: underline; cursor: pointer; color: inherit; font-size: inherit; }
+.panel button.link, .carto-work button.link { border: none; background: none; padding: 0 4px; text-decoration: underline; cursor: pointer; color: inherit; font-size: inherit; }
 .panel .map-message { opacity: 0.85; }
 .map-controls { display: flex; flex-direction: column; gap: 10px; }
 .legend { position: absolute; right: 12px; top: 12px; padding: 8px 10px; border-radius: 6px; font-size: 11px; opacity: 0.92; max-width: 240px; pointer-events: none; }

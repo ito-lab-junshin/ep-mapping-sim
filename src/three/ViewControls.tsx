@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ElementRef } from 'react';
+import { useEffect, useMemo, useRef, type ElementRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useSim } from '../state/store';
-import { VIEW_PRESETS } from '../state/viewPresets';
+import { VIEW_PRESETS, type ViewPresetName } from '../state/viewPresets';
 
 const TARGET: [number, number, number] = [2, 0, -2];
 
@@ -10,10 +10,13 @@ const TARGET: [number, number, number] = [2, 0, -2];
  * 視点の操作（OrbitControls）と、視点のプリセット（AP・PA・LAO・RAO・LL・RL・上）の要求に応じたカメラの移動。
  * プリセットは注視点からの距離を保ったまま向きだけ変える。カテーテルを選んでいても使える
  */
-export function ViewControls({ enabled }: { enabled: boolean }) {
+export function ViewControls({ enabled, fixed }: { enabled: boolean; fixed?: ViewPresetName }) {
   const ref = useRef<ElementRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera);
-  const preset = useSim((s) => s.viewPreset);
+  const requested = useSim((s) => s.viewPreset);
+  // fixed が指定されたビュー（2 面表示の 2 枚目）は、画面の視点ボタンには従わず、最初にその向きを向く
+  const fixedPreset = useMemo(() => (fixed ? { name: fixed } : null), [fixed]);
+  const preset = fixedPreset ?? requested;
   useEffect(() => {
     const c = ref.current;
     if (!preset || !c) return;
@@ -24,6 +27,7 @@ export function ViewControls({ enabled }: { enabled: boolean }) {
     camera.up.set(0, 1, 0);
     camera.lookAt(c.target);
     c.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, camera]);
   return <OrbitControls ref={ref} enableDamping target={TARGET} enableRotate={enabled} enableZoom={enabled} />;
 }

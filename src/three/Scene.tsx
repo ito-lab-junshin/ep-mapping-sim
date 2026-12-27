@@ -6,7 +6,7 @@ import { PointMarkers } from './PointMarkers';
 import { AblationDevices } from './AblationDevices';
 import { ViewControls } from './ViewControls';
 import { GapMarkers } from './GapMarkers';
-import { VIEW_PRESETS, VIEW_PRESET_NAMES } from '../state/viewPresets';
+import { VIEW_PRESETS, VIEW_PRESET_NAMES, type ViewPresetName } from '../state/viewPresets';
 import { MapLegend } from '../ui/MapLegend';
 import { referenceBeats } from '../core/mapping/annotation';
 import type { SystemTheme } from '../systems';
@@ -87,7 +87,19 @@ function AutoAcquire({ engine, theme }: { engine: SimulationEngine; theme: Syste
  * カテーテルを選んでいる間は、左ドラッグで配置、ホイールで押し込み、Shift+ホイールで回転。
  * 選択していないときは通常の視点操作（回転・ズーム）。
  */
-export function Scene() {
+export interface SceneProps {
+  /**
+   * 2 面表示の 2 枚目：エンジンの時計・自動取得・収集はここでは動かさず（1 枚目が担う）、
+   * 視点はこの向きで固定して始め（視点ボタンは 1 枚目だけに効く）、カラーバー・視点ボタン・ヒントも出さない。
+   */
+  secondary?: ViewPresetName;
+  /** マップの地の色（レイアウトが指定するとき。既定はテーマの background） */
+  background?: string;
+  /** カラーバー・視点ボタン・ヒントを出さない（レイアウト側が自前の表示を重ねるとき） */
+  hideOverlays?: boolean;
+}
+
+export function Scene({ secondary, background, hideOverlays = false }: SceneProps = {}) {
   const system = useSim((s) => s.system);
   const running = useSim((s) => s.running);
   const view = useSim((s) => s.mapType);
@@ -106,8 +118,8 @@ export function Scene() {
 
   return (
     <>
-      <Canvas camera={{ position: [0, 25, 150], fov: 45 }} style={{ background: theme.colors.background }}>
-        <EngineClock engine={engine} running={running} />
+      <Canvas camera={{ position: [0, 25, 150], fov: 45 }} style={{ background: background ?? theme.colors.background }}>
+        {!secondary && <EngineClock engine={engine} running={running} />}
         <ambientLight intensity={surface === 'real' ? 0.35 : 0.55} />
         {surface === 'real' && <hemisphereLight args={['#ffffff', '#30343c', 0.55]} />}
         <directionalLight position={[40, 60, 80]} intensity={1.1} />
@@ -116,11 +128,12 @@ export function Scene() {
         <CatheterMarkers key={`m-${engine.model.dimensions.id}`} engine={engine} theme={theme} />
         <PointMarkers key={`p-${engine.model.dimensions.id}`} engine={engine} theme={theme} />
         <AblationDevices key={`a-${engine.model.dimensions.id}`} engine={engine} theme={theme} />
-        <AutoAcquire engine={engine} theme={theme} />
-        <GeometryCollector engine={engine} />
+        {!secondary && <AutoAcquire engine={engine} theme={theme} />}
+        {!secondary && <GeometryCollector engine={engine} />}
         <GapMarkers engine={engine} theme={theme} />
-        <ViewControls enabled={!active} />
+        <ViewControls enabled={!active} fixed={secondary} />
       </Canvas>
+      {(secondary || hideOverlays) ? null : <>
       <MapLegend />
       <div className="view-presets" aria-label="視点">
         {VIEW_PRESET_NAMES.map((n) => (
@@ -134,6 +147,7 @@ export function Scene() {
           : 'ドラッグ：視点の回転　ホイール：拡大縮小'}</div>
         <div className="view-orient">前面像（+x = 患者の左）・{engine.model.dimensions.label}</div>
       </div>
+      </>}
     </>
   );
 }
