@@ -440,7 +440,7 @@
 テーマの配色・用語・機能フラグ（§8.2）に加えて、**部品の配置**も各社風に変える（Phase 9、仕様は `docs/SYSTEM_LAYOUTS.md`、絵は `docs/wireframes/`）。
 
 - `SystemTheme.layout: 'classic' | 'carto' | 'ensite' | 'opal'` で、画面レイアウトを選ぶ。レイアウトは `src/layouts/<id>/` にあり、部品（`Scene`・`EgmPanel`・各パネル）は共通のものを置くだけ。UI の部品の中に `if (system === ...)` は書かない（§8.2 と同じ規則）。
-- CARTO 風（9-1 ✅）：上にメニューバー＋作業タブ（Setup／Mapping／Ablation／Verification）、左に発生装置の縦帯グラフ・接触圧ダイヤル・取得点とタグのカウンタ、中央に黒地の 3D、右に数値ボックス（CL／LAT／Bi／Imp／g）・リアルタイム EGM（200 mm/s）・作業タブの中身、下に EGM レビュー、通電中はマップ下部に数値帯（Sec／Power／Imp／Force／Index／貫壁性）。チュートリアルの手順が進むと、対象の操作欄のあるタブへ自動で切り替える。
+- CARTO 風（9-1 ✅）：上にメニューバー＋作業タブ（Setup／Mapping／Ablation／Verification）、左に発生装置の縦帯グラフ・接触圧ダイヤル・取得点とタグのカウンタ、中央に黒地の 3D（左上にマップ名の小箱、上中央に患者の向きの顔、右上に横長のカラーバー＋Tag.Idx、右下に平らな視点ボタン）、右に数値ボックス（CL／LAT／Bi／Imp／g）とリアルタイム EGM（200 mm/s、黒地、列いっぱい）、下に Timeline（EGM レビュー）／Points（取得点の一覧）の切り替え、通電中はマップ下部に数値帯（Sec／Power／Imp／Force／Index／貫壁性）。操作の欄（症例・カテーテル・通電…）は実機のダイアログのようにマップの上に浮かぶ小窓に出し、タブで中身を選ぶ（× で閉じる）。チュートリアルの手順が進むと、対象の操作欄のあるタブへ自動で切り替える。初期表示はライブではなく LAT マップ（点がない所は明るい灰色の形）。VisiTag 風タグは大きめの球で、病変指標の到達度で淡赤 → 赤（`SystemTheme.lesionTag`）。全レイアウト共通で、電極を順につないだカテーテルの軸（表示だけ、`CatheterShaft`）を描く。
 - EnSite 風（9-2）・OPAL HDx 風（9-3）は未実装で、従来の 3 区画（classic）を使う。
 - 設定「画面構成」で **クラシック**（操作パネル・3D・EGM の 3 区画）を選べる（`layoutOverride`、URL の `layout=classic`）。E2E は既存のテストがクラシックを前提にしているので `layout=classic` を付けて開き、各社風の画面は `e2e/layouts.spec.ts` で別に確かめる。マッピングシステムは URL の `system=carto|ensite|opal` でも指定できる。
 - 商標の扱いは §8.1・§14 のまま（「〜風」、免責は Setup の欄に常に表示）。実機の画面の写真・ロゴ・アイコンは使わない。

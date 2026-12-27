@@ -35,10 +35,12 @@ export interface EgmPanelProps {
   /** 下の注意書きを出さない */
   hideNote?: boolean;
   /** 表示するチャンネル群を絞る（省略時は全部） */
+  /** 波形の地の色（既定はテーマの panel。各社風の画面では黒地にする） */
+  background?: string;
   groups?: ChannelGroup[];
 }
 
-export function EgmPanel({ compact = false, sweep, hideNote = false, groups }: EgmPanelProps = {}) {
+export function EgmPanel({ compact = false, sweep, hideNote = false, background, groups }: EgmPanelProps = {}) {
   const theme = SYSTEMS[useSim((s) => s.system)];
   const { ecgLeadCount, gain, frozen, setSweepSpeed, setGain, setFrozen } = useSim();
   const sweepSetting = useSim((s) => s.sweepSpeed);
@@ -94,11 +96,11 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, groups }: E
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPanel(ctx, w, h, engine, rows, theme, sweepSpeed, gain, snapshot.current, calipersRef.current);
+      drawPanel(ctx, w, h, engine, rows, theme, sweepSpeed, gain, snapshot.current, calipersRef.current, background);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [engine, rows, theme, sweepSpeed, gain]);
+  }, [engine, rows, theme, sweepSpeed, gain, background]);
 
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -110,7 +112,7 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, groups }: E
   const measured = calipers.length === 2 ? caliper(calipers[0], calipers[1], sweepSpeed) : null;
 
   return (
-    <section className={compact ? 'egm egm-compact' : 'egm'} style={{ background: theme.colors.panel, color: theme.colors.text }}>
+    <section className={compact ? 'egm egm-compact' : 'egm'} style={{ background: background ?? theme.colors.panel, color: theme.colors.text }}>
       {!compact && <div className="egm-toolbar" style={{ borderColor: theme.colors.egmGrid }}>
         <label>スイープ
           <select value={sweepSpeed} onChange={(e) => setSweepSpeed(Number(e.target.value) as SweepSpeed)}>
@@ -140,9 +142,9 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, groups }: E
 
 function drawPanel(
   ctx: CanvasRenderingContext2D, w: number, h: number, engine: SimulationEngine, rows: EgmChannel[],
-  theme: SystemTheme, speed: number, gain: number, snap: Snapshot | null, calipers: number[],
+  theme: SystemTheme, speed: number, gain: number, snap: Snapshot | null, calipers: number[], background: string = theme.colors.panel,
 ) {
-  ctx.fillStyle = theme.colors.panel;
+  ctx.fillStyle = background;
   ctx.fillRect(0, 0, w, h);
   if (rows.length === 0) return;
   const rowH = h / rows.length;

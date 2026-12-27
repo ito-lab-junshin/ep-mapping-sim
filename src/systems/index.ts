@@ -51,6 +51,8 @@ export interface SystemTheme {
   };
   /** 取得点の印の形と大きさ（mm） */
   pointMarker: { shape: 'sphere' | 'box' | 'octahedron'; sizeMm: number };
+  /** 病変タグの見た目：半径と、病変指標の到達度で淡色 → 濃色に塗り分けるか（CARTO 風は大きめの球を到達度で塗る） */
+  lesionTag: { radiusMm: number; gradeByIndex: boolean; pale: string };
   terms: {
     geometryAcquire: string;   // 例: FAM / Fast Anatomical Map
     activationMap: string;     // 例: LAT map
@@ -91,9 +93,10 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
       activationRamp: ['#ff2a2a', '#ffb000', '#f2f200', '#3cd13c', '#1ea8ff', '#8a3cff'],
       voltageRamp: ['#ff2a2a', '#ffb000', '#f2f200', '#3cd13c', '#9b5cff'],
       meshDefault: '#7f8699', meshSurface: '#c4c7cc', lesion: '#ff3b3b',
-      scar: '#8c8c8c', noData: '#4a4f5c', wavefront: '#ff2a2a', point: '#f5f5f5',
+      scar: '#8c8c8c', noData: '#9ea2a8', wavefront: '#ff2a2a', point: '#f5f5f5',
     },
     pointMarker: { shape: 'sphere', sizeMm: 0.9 },
+    lesionTag: { radiusMm: 1.7, gradeByIndex: true, pale: '#ffb8b8' },
     terms: {
       geometryAcquire: 'FAM（高速解剖マップ）', activationMap: 'LAT マップ', lesionTag: 'VisiTag 風タグ', lesionIndex: 'Ablation Index 風 病変指標',
       voltageMap: 'ボルテージマップ（bipolar）', propagationMap: '伝播マップ（propagation）', mapPoint: '取得点', fillThreshold: '補間の到達距離（fill threshold）',
@@ -119,6 +122,7 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
       scar: '#9a9a9a', noData: '#3d4a60', wavefront: '#ffffff', point: '#ffd24d',
     },
     pointMarker: { shape: 'box', sizeMm: 1.1 },
+    lesionTag: { radiusMm: 1.1, gradeByIndex: false, pale: '#ff5a36' },
     terms: {
       geometryAcquire: '高密度収集（HD）', activationMap: 'LAT マップ', lesionTag: 'AutoMark 風タグ',
       voltageMap: 'ボルテージマップ（peak-to-peak）', propagationMap: 'ウェーブフロント表示', mapPoint: 'マッピング点', fillThreshold: '補間の到達距離（interpolation）',
@@ -144,6 +148,7 @@ export const SYSTEMS: Record<MappingSystemId, SystemTheme> = {
       scar: '#8e8e8e', noData: '#3a434c', wavefront: '#38d39f', point: '#e0f7ef',
     },
     pointMarker: { shape: 'octahedron', sizeMm: 1.0 },
+    lesionTag: { radiusMm: 1.1, gradeByIndex: false, pale: '#ff3b3b' },
     terms: {
       geometryAcquire: 'ジオメトリ収集', activationMap: 'アクティベーションマップ', lesionTag: '病変タグ', localImpedance: 'DirectSense 風 局所インピーダンス',
       voltageMap: 'ボルテージマップ', propagationMap: 'プロパゲーション表示', mapPoint: 'ビート', fillThreshold: '補間の到達距離',
