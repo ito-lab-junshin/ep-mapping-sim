@@ -21,6 +21,7 @@ import { CaseSelect, DisplaySettings, EcgLeadSelect, RhythmStatus, RunToggle, Sy
 import { useLive } from '../shared/useLive';
 import { PointsTable } from '../shared/PointsTable';
 import { SecondView } from '../shared/SecondView';
+import { AblationGraph } from '../shared/AblationGraph';
 import './ensite.css';
 
 /**
@@ -105,6 +106,13 @@ export function EnsiteLayout() {
       <div className="ensite-band">
         <span>{SCENARIOS[arrhythmia].label}</span>
         <span>Map 1 · {theme.terms.mapPoint} {points.length} · {theme.terms.lesionTag} {lesions}</span>
+        <span className="ensite-gen" aria-label="発生装置">
+          <span className="ensite-gen-label">{active && rf ? '通電中' : '発生装置：待機'}</span>
+          <b className="w">{fmt(rf?.powerW)}<small>W</small></b>
+          <b className="ohm">{fmt(rf?.localImpedanceOhm)}<small>Ω</small></b>
+          <b className="g">{fmt(rf?.contactForceG)}<small>g</small></b>
+          <b className="s">{fmt(rf?.elapsedS)}<small>s</small></b>
+        </span>
         <button className="ensite-viewtoggle" onClick={() => setTwoViews((v) => !v)}>{twoViews ? '1 面にする' : '2 面にする'}</button>
       </div>
 
@@ -133,6 +141,15 @@ export function EnsiteLayout() {
               <SecondView background={MAP_BG} initial="LAO"><Torso /><Corners /><span className="ensite-viewlabel">View 2</span></SecondView>
             </div>
           )}
+        </div>
+        <div className="ensite-ablrow">
+          <div className="ensite-abltimers">
+            <div><span>通電</span><b>{fmt(rf?.elapsedS)}</b><small>s</small></div>
+            <div><span>Index</span><b>{fmt(rf?.lesionIndexPct)}</b><small>%</small></div>
+            <div><span>貫壁性</span><b>{fmt(rf?.transmuralityPct)}</b><small>%</small></div>
+            <div><span>{theme.terms.lesionTag}</span><b>{lesions}</b></div>
+          </div>
+          <AblationGraph metrics={m} active={active} height={64} />
         </div>
         {active && rf && (
           <div className="ensite-rfstrip" aria-live="polite">

@@ -29,8 +29,22 @@
 .ensite-mark.lo { color: #e8e8e8; }
 
 /* 中央：2 視点 */
-.ensite-center { grid-area: center; position: relative; background: var(--map-bg); min-height: 0; }
-.ensite-views { display: flex; height: 100%; }
+.ensite-center { grid-area: center; position: relative; background: var(--map-bg); min-height: 0; display: flex; flex-direction: column; }
+.ensite-views { display: flex; flex: 1; min-height: 0; }
+/* 視点の下：通電のタイマーとグラフの帯（実機の通電画面） */
+.ensite-ablrow { flex: 0 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: stretch; padding: 4px 10px; background: #0b0d12; border-top: 1px solid #1d2026; }
+.ensite-abltimers { display: flex; gap: 14px; align-items: center; }
+.ensite-abltimers div { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.ensite-abltimers span { font-size: 10px; opacity: 0.7; }
+.ensite-abltimers b { font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ensite-abltimers small { font-size: 9px; opacity: 0.7; }
+.ensite-ablrow .abl-graph { display: block; border: 1px solid #1d2026; }
+/* 上の帯の発生装置の数値（色つきの箱） */
+.ensite-gen { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+.ensite-gen-label { font-size: 11px; opacity: 0.9; margin-right: 4px; }
+.ensite-gen b { display: inline-flex; align-items: baseline; gap: 2px; min-width: 46px; justify-content: center; padding: 0 6px; border-radius: 3px; font-size: 14px; font-variant-numeric: tabular-nums; background: rgba(0,0,0,0.35); color: #fff; }
+.ensite-gen b small { font-size: 9px; opacity: 0.8; }
+.ensite-gen b.w { background: #2f7d3a; } .ensite-gen b.ohm { background: #b8651b; } .ensite-gen b.g { background: #2d5fa6; } .ensite-gen b.s { background: #444a55; }
 .ensite-view { position: relative; flex: 1; min-width: 0; border-right: 1px solid #1d2026; }
 .ensite-view:last-child { border-right: 0; }
 .ensite-view canvas { display: block; }
@@ -42,7 +56,7 @@
 .ensite-corner.bl { left: 6px; bottom: 6px; border-left-width: 2px; border-bottom-width: 2px; }
 .ensite-corner.br { right: 6px; bottom: 6px; border-right-width: 2px; border-bottom-width: 2px; }
 .ensite .legend { display: none; }
-.ensite .view-presets { right: 12px; bottom: 28px; gap: 0; }
+.ensite .view-presets { right: 12px; bottom: 26px; gap: 0; }
 .ensite .view-presets button { background: transparent; border: 0; color: #e6eef8; font-size: 11px; font-weight: 600; padding: 2px 6px; opacity: 0.8; }
 .ensite .view-presets button:hover, .ensite .view-presets button.active { opacity: 1; text-decoration: underline; }
 .ensite .view-hint { left: 12px; bottom: 26px; font-size: 10px; opacity: 0.5; color: #e6eef8 !important; }
@@ -59,7 +73,7 @@
 .ensite-rfstrip span { font-size: 10px; opacity: 0.75; margin-top: 2px; }
 
 /* Score／CL／Force／LAT の箱（実機：右下） */
-.ensite-scorebox { position: absolute; right: 14px; bottom: 44px; background: rgba(0,0,0,0.8); border: 1px solid #3a3f48; padding: 6px 12px; pointer-events: none; }
+.ensite-scorebox { position: absolute; right: 14px; bottom: 118px; background: rgba(0,0,0,0.8); border: 1px solid #3a3f48; padding: 6px 12px; pointer-events: none; }
 .ensite-scorebox div { display: grid; grid-template-columns: 44px auto 22px; align-items: baseline; gap: 6px; }
 .ensite-scorebox span { font-size: 12px; opacity: 0.85; }
 .ensite-scorebox b { font-size: 22px; font-variant-numeric: tabular-nums; text-align: right; }
