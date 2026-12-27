@@ -44,7 +44,11 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
   const theme = SYSTEMS[useSim((s) => s.system)];
   const { ecgLeadCount, gain, frozen, setSweepSpeed, setGain, setFrozen } = useSim();
   const sweepSetting = useSim((s) => s.sweepSpeed);
-  const sweepSpeed: SweepSpeed = compact && sweep ? sweep : sweepSetting;
+  // 小型表示（各社風のリアルタイム窓）は、下のレビュー窓とは別に自分のスイープとフリーズを持つ
+  const [localSweep, setLocalSweep] = useState<SweepSpeed>(sweep ?? sweepSetting);
+  const [localFrozen, setLocalFrozen] = useState(false);
+  const sweepSpeed: SweepSpeed = compact ? localSweep : sweepSetting;
+  const isFrozen = compact ? localFrozen : frozen;
   const engine = useEngine();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const snapshot = useRef<Snapshot | null>(null);
@@ -64,7 +68,7 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
 
   // フリーズした瞬間のバッファを写し取る
   useEffect(() => {
-    if (!frozen) { snapshot.current = null; setCalipers([]); return; }
+    if (!isFrozen) { snapshot.current = null; setCalipers([]); return; }
     snapshot.current = {
       endTime: engine.time,
       data: engine.channels.map((c) => {
@@ -73,10 +77,10 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
         return a;
       }),
     };
-  }, [frozen, engine]);
+  }, [isFrozen, engine]);
 
   // 症例（心腔）を変えたらフリーズを解除
-  useEffect(() => { setFrozen(false); }, [engine, setFrozen]);
+  useEffect(() => { setFrozen(false); setLocalFrozen(false); }, [engine, setFrozen]);
 
   const calipersRef = useRef(calipers);
   calipersRef.current = calipers;
@@ -105,6 +109,7 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
     if (x < LABEL_W) return;
+    if (compact) { setLocalFrozen((f) => !f); return; }   // 小型表示はクリックで止める／動かす
     if (!frozen) { setFrozen(true); setCalipers([x]); return; }
     setCalipers((c) => (c.length >= 2 ? [x] : [...c, x]));
   };
@@ -133,6 +138,17 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
         </span>
         {!hideNote && <span className="egm-note">教育用モデル：実機の波形・アルゴリズムではありません</span>}
       </div>}
+      {compact && (
+        <div className="egm-minibar" aria-label="リアルタイム波形の操作">
+          {SWEEP_SPEEDS_MM_S.map((sp) => (
+            <button key={sp} type="button" className={sp === localSweep ? 'active' : ''} onClick={() => setLocalSweep(sp)}>{sp}</button>
+          ))}
+          <span className="egm-minibar-unit">mm/s</span>
+          <button type="button" className={localFrozen ? 'active freeze' : 'freeze'} onClick={() => setLocalFrozen((f) => !f)} aria-pressed={localFrozen}>
+            {localFrozen ? '▶ 再開' : '⏸ 停止'}
+          </button>
+        </div>
+      )}
       <div className="egm-scroll">
         <canvas ref={canvasRef} className="egm-canvas" data-testid={compact ? "egm-canvas-live" : "egm-canvas"} data-rows={rows.length} data-labels={rows.map((r) => r.id).join(",")} onClick={onClick} style={{ minHeight: rows.length * MIN_ROW_PX }} />
       </div>

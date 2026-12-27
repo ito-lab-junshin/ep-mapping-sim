@@ -147,7 +147,6 @@ export function CartoLayout() {
       <aside className="carto-right">
         <NumbersBox />
         <div className="carto-live">
-          <div className="carto-live-head">200 mm/sec</div>
           <EgmPanel compact sweep={200} background={MAP_BG} groups={['ecg', 'cs', 'map', 'abl', 'halo', 'hra', 'his']} />
         </div>
       </aside>
