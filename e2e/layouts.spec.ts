@@ -38,6 +38,14 @@ test('CARTO 風：タブ・左の縦帯・数値ボックス・下の EGM が出
   await expect.poll(async () => (await state(page)).lesions).toBeGreaterThan(40);
   await expect(page.locator('.rf-counter').nth(1)).not.toContainText(/^0/);
 
+  // 2 面にすると 2 枚目の 3D と自分の視点ボタンが出る
+  await page.getByRole('button', { name: '2 面', exact: true }).click();
+  await expect(page.locator('.carto-view canvas')).toHaveCount(2);
+  await page.locator('.view-presets.second button', { hasText: 'RAO' }).click();
+  await expect(page.locator('.view-presets.second button.active')).toHaveText('RAO');
+  await page.getByRole('button', { name: '1 面', exact: true }).click();
+  await expect(page.locator('.carto-view canvas')).toHaveCount(1);
+
   // チュートリアルを始めると手順の対象のタブへ自動で切り替わる（手順 1 は症例 → Setup）
   await page.getByRole('tab', { name: 'Verification' }).click();
   await page.getByRole('button', { name: 'チュートリアルを始める' }).click();
@@ -80,6 +88,9 @@ test('EnSite X 風：ブロンズの帯・縦長カラーバー・2 視点・右
   // 同じタブをもう一度押すとパネルが閉じ、1 面にすると 3D は 1 つ
   await page.getByRole('tab', { name: 'Lesions' }).click();
   await expect(page.locator('.ensite-side')).toHaveCount(0);
+  // 2 面目は自分の視点ボタンを持つ。1 面にすると 3D は 1 つ
+  await page.locator('.view-presets.second button', { hasText: 'PA' }).click();
+  await expect(page.locator('.view-presets.second button.active')).toHaveText('PA');
   await page.getByRole('button', { name: '1 面にする' }).click();
   await expect(page.locator('.ensite-view canvas')).toHaveCount(1);
 

@@ -20,6 +20,7 @@ import { NumbersBox, StatusNumbers } from './NumbersBox';
 import { AblationOverlay } from './AblationOverlay';
 import { MapHud } from './MapHud';
 import { PointsTable } from '../shared/PointsTable';
+import { SecondView } from '../shared/SecondView';
 import './carto.css';
 
 /** 作業タブ（docs/SYSTEM_LAYOUTS.md §1 の②）。Setup は実機のメニューにあたる準備の欄 */
@@ -52,6 +53,7 @@ export function CartoLayout() {
   const [tab, setTab] = useState<Tab>('setup');
   const [dialogOpen, setDialogOpen] = useState(true);
   const [bottom, setBottom] = useState<'egm' | 'points'>('egm');
+  const [twoViews, setTwoViews] = useState(false);
   const mapType = useSim((s) => s.mapType);
   const setMapType = useSim((s) => s.setMapType);
 
@@ -91,9 +93,11 @@ export function CartoLayout() {
 
       <aside className="carto-left"><RfStrip /></aside>
 
-      <main className="carto-map view">
-        <Scene />
+      <main className={twoViews ? 'carto-map two' : 'carto-map'}>
+        <div className="carto-view view"><Scene /></div>
+        {twoViews && <div className="carto-view view"><SecondView background={MAP_BG} initial="LAO" /></div>}
         <MapHud />
+        <button className="carto-viewtoggle" onClick={() => setTwoViews((v) => !v)}>{twoViews ? '1 面' : '2 面'}</button>
         <AblationOverlay />
         {dialogOpen && (
           <div className="carto-dialog" role="dialog" aria-label={TABS.find((t) => t.id === tab)?.label} data-tab={tab}>

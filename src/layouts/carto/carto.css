@@ -27,7 +27,10 @@
 .carto-mapname { margin-left: 0; font-weight: 700; opacity: 1; }
 
 .carto-left { grid-area: left; background: var(--chrome); border-right: 1px solid rgba(0,0,0,0.5); overflow: hidden; }
-.carto-map { grid-area: map; position: relative; background: var(--map-bg); min-height: 0; }
+.carto-map { grid-area: map; position: relative; background: var(--map-bg); min-height: 0; display: flex; }
+.carto-view { position: relative; flex: 1; min-width: 0; }
+.carto-map.two .carto-view + .carto-view { border-left: 1px solid rgba(255,255,255,0.15); }
+.carto-viewtoggle { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); background: rgba(43,45,48,0.9); color: var(--chrome-text); border: 1px solid rgba(255,255,255,0.2); font-size: 11px; padding: 1px 8px; cursor: pointer; }
 .carto-right { grid-area: right; display: flex; flex-direction: column; min-height: 0; background: var(--chrome); border-left: 1px solid rgba(0,0,0,0.5); }
 .carto-bottom { grid-area: bottom; min-height: 0; border-top: 1px solid rgba(0,0,0,0.5); display: flex; flex-direction: column; }
 .carto-bottom .egm { flex: 1; min-height: 0; height: 100%; }
@@ -97,7 +100,7 @@
 .carto .legend { display: none; }
 .carto .view-presets { right: 12px; bottom: 12px; gap: 0; }
 .carto .view-presets button { background: transparent; border: 0; color: #f2f4f8; font-size: 12px; font-weight: 600; padding: 2px 7px; opacity: 0.85; }
-.carto .view-presets button:hover { opacity: 1; text-decoration: underline; }
+.carto .view-presets button:hover, .carto .view-presets button.active { opacity: 1; text-decoration: underline; }
 .carto .view-hint { left: 12px; bottom: 12px; font-size: 10px; opacity: 0.55; color: #f2f4f8 !important; }
 
 /* ---- 下の EGM レビュー：ツールバーを細く暗く ---- */

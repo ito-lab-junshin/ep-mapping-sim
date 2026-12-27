@@ -44,7 +44,7 @@
 .ensite .legend { display: none; }
 .ensite .view-presets { right: 12px; bottom: 28px; gap: 0; }
 .ensite .view-presets button { background: transparent; border: 0; color: #e6eef8; font-size: 11px; font-weight: 600; padding: 2px 6px; opacity: 0.8; }
-.ensite .view-presets button:hover { opacity: 1; text-decoration: underline; }
+.ensite .view-presets button:hover, .ensite .view-presets button.active { opacity: 1; text-decoration: underline; }
 .ensite .view-hint { left: 12px; bottom: 26px; font-size: 10px; opacity: 0.5; color: #e6eef8 !important; }
 
 /* 通電中の赤枠の数値帯（実機：Power／Temp／Avgd Imp／Time／ID／Current） */

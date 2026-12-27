@@ -20,6 +20,7 @@ import { ResearchPanel } from '../../ui/ResearchPanel';
 import { CaseSelect, DisplaySettings, EcgLeadSelect, RhythmStatus, RunToggle, SystemSelect } from '../../ui/sections';
 import { useLive } from '../shared/useLive';
 import { PointsTable } from '../shared/PointsTable';
+import { SecondView } from '../shared/SecondView';
 import './ensite.css';
 
 /**
@@ -129,9 +130,7 @@ export function EnsiteLayout() {
           </div>
           {twoViews && (
             <div className="ensite-view view">
-              <Scene background={MAP_BG} secondary="LAO" />
-              <Torso /><Corners />
-              <span className="ensite-viewlabel">View 2 · LAO</span>
+              <SecondView background={MAP_BG} initial="LAO"><Torso /><Corners /><span className="ensite-viewlabel">View 2</span></SecondView>
             </div>
           )}
         </div>
