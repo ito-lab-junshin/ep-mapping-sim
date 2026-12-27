@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { Lesion } from '../core/types';
 import type { SimulationEngine } from '../core/sim/SimulationEngine';
 import type { SystemTheme } from '../systems';
 import { useSim } from '../state/store';
@@ -25,6 +26,13 @@ export function AblationDevices({ engine, theme }: { engine: SimulationEngine; t
   const balloon = useRef<THREE.Mesh>(null);
   const pfa = useRef<THREE.Group>(null);
   const color = useMemo(() => new THREE.Color(theme.colors.lesion), [theme]);
+  const pale = useMemo(() => new THREE.Color(theme.lesionTag.pale), [theme]);
+  /** タグの色：到達度で淡色 → 濃色（テーマの設定による）。PFA・クライオは濃色のまま */
+  const tagColor = (l: Lesion) => {
+    if (!theme.lesionTag.gradeByIndex || l.energy !== 'rf') return color;
+    const t = Math.max(0, Math.min(1, (l.tags.lesionIndexPct ?? 100) / 100));
+    return pale.clone().lerp(color, t);
+  };
 
   useFrame(() => {
     if (energy === 'cryo' && balloon.current) {
@@ -94,8 +102,8 @@ export function AblationDevices({ engine, theme }: { engine: SimulationEngine; t
         const p = engine.query.position(l.centerVertex), n = engine.query.normalAt(l.centerVertex);
         return (
           <mesh key={l.id} position={[p.x - n.x * 0.6, p.y - n.y * 0.6, p.z - n.z * 0.6]} renderOrder={3}>
-            <sphereGeometry args={[l.energy === 'rf' ? 1.1 : 1.6, 12, 12]} />
-            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4}
+            <sphereGeometry args={[l.energy === 'rf' ? theme.lesionTag.radiusMm : theme.lesionTag.radiusMm + 0.5, 12, 12]} />
+            <meshStandardMaterial color={tagColor(l)} emissive={tagColor(l)} emissiveIntensity={0.4}
               transparent opacity={l.transmurality >= 1 ? 0.95 : 0.5} depthTest={false} />
           </mesh>
         );

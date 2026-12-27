@@ -1,16 +1,10 @@
-import { Scene } from './three/Scene';
-import { ControlPanel } from './ui/ControlPanel';
-import { EgmPanel } from './ui/EgmPanel';
+import { useLayout } from './layouts';
 import { useUrlSync } from './state/url';
 import './styles.css';
 
 export default function App() {
   useUrlSync();
-  return (
-    <div className="layout">
-      <ControlPanel />
-      <main className="view"><Scene /></main>
-      <EgmPanel />
-    </div>
-  );
+  // 画面レイアウトはテーマ（system）と設定（画面構成）で決まる。src/layouts/index.tsx
+  const Layout = useLayout();
+  return <Layout />;
 }
