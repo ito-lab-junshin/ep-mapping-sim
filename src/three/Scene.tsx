@@ -163,30 +163,22 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
       </Canvas>
       {(secondary || hideOverlays) ? null : <>
       <MapLegend />
-      <div className={active ? 'view-mode active' : 'view-mode'} style={{ borderColor: theme.colors.accent }} data-testid="view-mode">
-        {active ? (
-          <>
-            <span><b>操作中：{engine.spec(active)?.catheter.label ?? active}</b>　心房の上をドラッグで動かす・ホイールで押し込み</span>
-            <button type="button" onClick={() => setActive(null)}>選択を解除（視点の操作に戻る）</button>
-          </>
-        ) : (
-          <span>視点の操作中　— カテーテル欄で選ぶと、そのカテーテルを 3D で動かせます</span>
-        )}
-        {/* 作業中（カテーテルの操作中・通電中）でも、いつでも全体を見る・元に戻す（キー：F・R でも） */}
-        <span className="view-mode-fit">
-          <button type="button" title="心房全体が収まる大きさに（F）" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
-          <button type="button" title="最初の視点に戻す（R）" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
-          <FullscreenButton />
-        </span>
-      </div>
+      {/* カテーテルを選んでいるときだけ、小さな札（何を動かしているか・解除）。選んでいないときは何も出さない */}
+      {active && (
+        <div className="view-mode active" style={{ borderColor: theme.colors.accent }} data-testid="view-mode" title="心房の上をドラッグで動かす・ホイールで押し込み。背景のドラッグは視点">
+          <span><b>{engine.spec(active)?.catheter.label ?? active}</b> を操作中</span>
+          <button type="button" onClick={() => setActive(null)} title="選択を解除して視点の操作に戻る（Esc）">解除</button>
+        </div>
+      )}
       <div className="view-presets" aria-label="視点">
         {VIEW_PRESET_NAMES.map((n) => (
           <button key={n} title={`視点：${VIEW_PRESETS[n].label}`} onClick={() => useSim.getState().requestView(n)}>{VIEW_PRESETS[n].label}</button>
         ))}
         <button title="拡大" aria-label="拡大" onClick={() => useSim.getState().requestZoom(1.25)}>＋</button>
         <button title="縮小" aria-label="縮小" onClick={() => useSim.getState().requestZoom(0.8)}>−</button>
-        <button title="心房全体が収まる大きさにする" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
-        <button title="最初の視点に戻す" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
+        <button title="心房全体が収まる大きさにする（F）" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
+        <button title="最初の視点に戻す（R）" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
+        <FullscreenButton />
       </div>
       <div className="view-hint" style={{ color: theme.colors.text }}>
         {hovered && <div className="view-region">{hovered}</div>}
