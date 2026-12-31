@@ -67,10 +67,12 @@ describe('チュートリアル：PVI（RF）', () => {
     expect(step()).toBe('voltage-map');
     expect(PVI_TUTORIAL.steps[i].optional).toBe(true);
     i++; // 任意の手順をとばす
-    expect(step()).toBe('ablate-lspv');
+    expect(step()).toBe('ablate-left');
     ring('LSPV');
-    expect(step()).toBe('all-pvs');
-    for (const p of PV_NAMES.filter((x) => x !== 'LSPV')) ring(p);
+    expect(step()).toBe('ablate-left'); // 左側は 2 本とも
+    ring('LIPV');
+    expect(step()).toBe('ablate-right');
+    for (const p of PV_NAMES.filter((x) => x !== 'LSPV' && x !== 'LIPV')) ring(p);
     expect(step()).toBe('entrance');
     // Lasso カテーテルは LSPV にあるので LSPV だけチェックが付く。残りの PV に 1 本ずつ入れる
     const entrance = PVI_TUTORIAL.steps[i];

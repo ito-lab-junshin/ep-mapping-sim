@@ -84,7 +84,7 @@ test('チュートリアル：PVI（RF）', async ({ page }) => {
   await advance(page, 1500);
   await expectStep(page, '（任意）ボルテージマップを作る');
   await page.getByRole('button', { name: 'とばす（任意）' }).click();
-  await expectStep(page, 'LSPV を隔離する');
+  await expectStep(page, '左側の PV を拡大隔離する');
   // 視点のプリセット（PA）と隙間のヒント（教育用の補助、QA の所見 6〜8）
   await page.locator('.view-presets').getByRole('button', { name: 'PA', exact: true }).click();
   const gaps = page.locator('.tutorial .gap-status');
@@ -94,11 +94,12 @@ test('チュートリアル：PVI（RF）', async ({ page }) => {
   // 一周のうち 1 点を残すと、隔離にならず、隙間の印が出る
   await page.evaluate(() => { const ep = (window as any).__ep; const pts = ep.points.pvRing('LSPV'); ep.ablateRf(pts.filter((_: unknown, i: number) => i !== 3)); });
   await expect(gaps).toContainText('LSPV：未隔離・隙間の印あり', { timeout: 5000 });
-  await expectStep(page, 'LSPV を隔離する');
+  await expectStep(page, '左側の PV を拡大隔離する');
   await page.evaluate(() => { const ep = (window as any).__ep; ep.ablateRf([ep.points.pvRing('LSPV')[3]]); });
-  await expectStep(page, '残りの PV も隔離する');
   await expect(gaps).toContainText('✓ LSPV：隔離');
-  await page.evaluate(() => { const ep = (window as any).__ep; for (const pv of ['LIPV', 'RSPV', 'RIPV']) ep.ablateRf(ep.points.pvRing(pv)); });
+  await page.evaluate(() => { const ep = (window as any).__ep; ep.ablateRf(ep.points.pvRing('LIPV')); });
+  await expectStep(page, '右側の PV を拡大隔離する');
+  await page.evaluate(() => { const ep = (window as any).__ep; for (const pv of ['RSPV', 'RIPV']) ep.ablateRf(ep.points.pvRing(pv)); });
   await expectStep(page, '4 本の PV で entrance block を確かめる');
   for (const pv of ['LSPV', 'LIPV', 'RSPV', 'RIPV']) {
     await page.evaluate((x) => (window as any).__ep.place('circ', { pv: x }, { diameterMm: 15 }), pv);

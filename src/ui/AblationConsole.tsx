@@ -79,7 +79,7 @@ export function AblationConsole() {
         </select>
       </label>
       {energies.length === 1 && <p className="note">この症例は RF のみ（クライオバルーン・PFA は AF の PV 隔離で使います）。</p>}
-      <label className="check"><input type="checkbox" checked={ablationSound} onChange={(e) => setAblationSound(e.target.checked)} /> 通電音（通電中に 1 秒ごとの音）</label>
+      <label className="check"><input type="checkbox" checked={ablationSound} onChange={(e) => setAblationSound(e.target.checked)} /> 通電音（RF は通電中の連続音）</label>
 
       {energy !== 'pfa' && (<Adv title="通電の時計">
         <label>通電の時計

@@ -32,13 +32,24 @@ export function isolatedPvs(engine: SimulationEngine): PvName[] {
   return PV_NAMES.filter((pv) => separated(engine.mesh, engine.ca.tissue.viability, body, new Set(sleeveVertices(engine, pv))));
 }
 
-/** LA 本体（PV のスリーブ・口以外）の頂点 */
+/**
+ * 隔離の判定で「LA 本体」とみなす範囲：PV の口の縁からこの距離 mm より外。
+ * 拡大隔離（同側 2 本をまとめて囲む線）では、線の内側に前庭部の心房筋が残る。これを本体に数えると、線で囲んでも
+ * 「スリーブが本体とつながっている」ことになり隔離にならないため、前庭部は本体から外す。
+ * 拡大隔離の線（口の縁から WACA_MARGIN_MM ≈ 6 mm）＋ 病変の半径（約 4 mm）より外になる値。仮定値（教育用近似）
+ */
+export const ANTRUM_BODY_MM = 14;
+
+/** LA 本体（PV のスリーブ・口・前庭部以外）の頂点。隔離の判定と隙間の探索の「外側」 */
 export function laBody(engine: SimulationEngine): number[] {
-  const la = engine.mesh.parts![0];
+  const la = engine.mesh.parts![0], P = engine.mesh.positions, pvs = engine.model.anatomy.la.pvs;
   const out: number[] = [];
   for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
     const r = REGIONS[engine.mesh.regionOfVertex[v]];
-    if (!r.endsWith('_sleeve') && !r.endsWith('_ostium')) out.push(v);
+    if (r.endsWith('_sleeve') || r.endsWith('_ostium')) continue;
+    const x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2];
+    if (pvs.some((pv) => Math.hypot(x - pv.ostium.x, y - pv.ostium.y, z - pv.ostium.z) < pv.radius + ANTRUM_BODY_MM)) continue;
+    out.push(v);
   }
   return out;
 }

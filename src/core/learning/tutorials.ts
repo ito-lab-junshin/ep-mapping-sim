@@ -155,19 +155,20 @@ export const PVI_TUTORIAL: Tutorial = {
       guide: { action: 'マップ欄の「表示モード」を「ボルテージ」にし、「取得」を押して 20 点', spots: ['map.type', 'map.acquire', 'map.auto'], progress: pointsProgress(20) },
     },
     {
-      id: 'ablate-lspv', title: 'LSPV を隔離する', target: 'ablation',
-      instruction: 'エネルギーを RF にして、ABL を LSPV の口の前庭部（口から 1 cm ほど LA 側）に当て、隙間なく一周するように通電します。PVI は洞調律でも AF 中でも行います。隔離の確認は、PV 電位の消失または解離（LA と無関係なリズム）で判定します。',
-      hint: '目安は 30 W・30 秒、点の間隔は約 5 mm 以内です。1 つの向きからは口の半周ほどしか見えないので、視点を回して後ろ側も焼きます（3D の右下の「PA」「LL」が便利です。領域の名前「LSPV 口」を目安に）。一周しても隔離にならないときは、この欄の「隙間のヒントを表示」で、残っている通り道の位置を 3D に出せます（教育用の補助）。接触圧が低いと病変が浅くなります。貫壁性の表示も見てください。',
+      id: 'ablate-left', title: '左側の PV を拡大隔離する', target: 'ablation',
+      instruction: 'エネルギーを RF にして、LSPV と LIPV の 2 本をまとめて囲む線（拡大隔離、WACA）を前庭部に引きます。口のすぐそばではなく、口の縁から 1 cm 近く LA 側を、隙間なく一周します。PVI は洞調律でも AF 中でも行います。隔離の確認は、PV 電位の消失または解離（LA と無関係なリズム）で判定します。',
+      hint: '目安は 30 W・30 秒、点の間隔は約 5 mm 以内です。1 つの向きからは半周ほどしか見えないので、視点を回して後ろ側（PA）と左側（LL）からも焼きます。一周しても隔離にならないときは、この欄の「隙間のヒントを表示」で、残っている通り道の位置を 3D に出せます（教育用の補助）。接触圧が低いと病変が浅くなります。貫壁性の表示も見てください。',
       gapHint: true,
-      done: (c) => isolatedPvs(c.engine).includes('LSPV'),
-  guide: { action: '「エネルギー」を RF → カテーテル欄で「ABL」を選ぶ → 3D の薄い点線（LSPV の輪）の 1 点をクリックして ABL を当てる → 「通電開始」→ 赤いタグが付いたら隣の点へ。点線が全部埋まるまで（視点ボタンの PA・LL で裏側も）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('ablate-lspv', 'LSPV の輪'), view: 'PA', catheter: 'abl' },
+      done: (c) => { const iso = isolatedPvs(c.engine); return iso.includes('LSPV') && iso.includes('LIPV'); },
+      guide: { action: '「エネルギー」を RF → 「ABL」を選ぶ → 3D の薄い点線（左の 2 本の PV を囲む線）の 1 点をクリックして ABL を当てる → 「通電開始」→ 赤いタグが付いたら隣の点へ。線が全部つながるまで（視点ボタンの PA・LL で裏側も）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('ablate-left', '左側の線'), view: 'PA', catheter: 'abl' },
     },
     {
-      id: 'all-pvs', title: '残りの PV も隔離する', target: 'ablation',
-      instruction: 'LIPV・RSPV・RIPV も同じように一周して隔離します。右の 2 本は口が近いので、間の部分（carina）にも隙間を残さないようにします。',
+      id: 'ablate-right', title: '右側の PV を拡大隔離する', target: 'ablation',
+      instruction: 'RSPV と RIPV も同じように、2 本をまとめて囲む線を前庭部に引きます。右側は中隔側（卵円窩の近く）が見えにくいので、視点を変えながら進めます。',
       hint: 'ゴール一覧に隔離できた本数が出ます。「隙間のヒントを表示」で、PV ごとの状態と残っている通り道の位置を見られます（教育用の補助）。',
       gapHint: true,
       done: (c) => c.goals.isAchieved('isolation'),
+      guide: { action: '右の 2 本も同じ：3D の薄い点線の上に ABL を置いて「通電開始」を繰り返し、線をつなげる（視点ボタンの PA・RL で中隔側も）', spots: ['ablation.start', 'view.3d'], progress: targetsProgress('ablate-right', '右側の線'), view: 'PA', catheter: 'abl' },
     },
     pvEntrance,
     pvExitBlock,
@@ -176,8 +177,7 @@ export const PVI_TUTORIAL: Tutorial = {
   ],
 };
 
-/** エネルギーを選ぶ手順
-  guide: { action: 'LIPV・RSPV・RIPV も同じ：3D の薄い点線の上に ABL を置いて「通電開始」を繰り返し、3 つの輪を埋める', spots: ['ablation.start', 'view.3d'], progress: targetsProgress('all-pvs', '残り 3 本の輪'), view: 'PA', catheter: 'abl' },（クライオバルーン・PFA の PVI） */
+/** エネルギーを選ぶ手順（クライオバルーン・PFA の PVI） */
 const chooseEnergy = (energy: EnergyId, label: string, why: string): TutorialStep => ({
   id: 'energy', title: `エネルギーを「${label}」にする`, target: 'ablation',
   instruction: `通電の欄の「エネルギー」で「${label}」を選びます。${why}`,
@@ -320,7 +320,7 @@ const pviAll: TutorialStep = {
   hint: 'クライオバルーン（閉塞度 80 % 以上で 1 本 1 回）や PFA（1 本 2 回）を使うと早く済みます。RF なら前庭部を一周します。「隙間のヒントを表示」で PV ごとの状態を見られます（教育用の補助）。',
   gapHint: true,
   done: (c) => c.goals.isAchieved('isolation'),
-  guide: { action: '「エネルギー」を選ぶ → RF なら「ABL」で 3D の薄い点線（4 本の輪）を埋める、クライオは 1 本 1 回、PFA は 1 本 2 回', spots: ['ablation.energy', 'ablation.start', 'ablation.pfa'], progress: (c) => ({ label: '隔離した PV', value: isolatedPvs(c.engine).length, target: 4, unit: '本' }) },
+  guide: { action: '「エネルギー」を選ぶ → RF なら「ABL」で 3D の薄い点線（左右 2 本の拡大隔離の線）をつなげる、クライオは 1 本 1 回、PFA は 1 本 2 回', spots: ['ablation.energy', 'ablation.start', 'ablation.pfa'], progress: (c) => ({ label: '隔離した PV', value: isolatedPvs(c.engine).length, target: 4, unit: '本' }) },
 };
 
 /**

@@ -1,9 +1,8 @@
 import type { ArrhythmiaId, Vec3 } from '../types';
 import type { SimulationEngine } from '../sim/SimulationEngine';
-import { ctiLinePoints, pvRingPoints } from '../research/strategies';
+import { ctiLinePoints, wacaRingPoints } from '../research/strategies';
 import { svcRingPoints } from '../arrhythmia/svc';
 import { channelCutPoints } from '../arrhythmia/persistent';
-import { PV_NAMES, type PvName } from '../geometry/regions';
 
 /**
  * 通電の目標の点（ガイド付き練習、docs/DESIGN.md §11.3。教育用の補助で実機の機能ではない）。
@@ -23,11 +22,12 @@ export const TARGET_COVER_SLACK_MM = 1.5;
 
 /** チュートリアルの手順 id → 目標。症例の設定に合わないときや、目標のない手順は null */
 export function ablationTargets(engine: SimulationEngine, scenario: ArrhythmiaId, stepId: string): AblationTarget[] | null {
-  const pvRing = (pv: PvName): AblationTarget => ({ label: `${pv} の輪`, points: pvRingPoints(engine, pv) });
+  // PVI（RF）は拡大隔離：同側の上下 2 本の PV をまとめて囲む線（左右で 2 本）
+  const waca = (side: 'left' | 'right'): AblationTarget => ({ label: side === 'left' ? '左側 PV の拡大隔離の線' : '右側 PV の拡大隔離の線', points: wacaRingPoints(engine, side) });
   switch (stepId) {
-    case 'ablate-lspv': return [pvRing('LSPV')];
-    case 'all-pvs': return PV_NAMES.filter((p) => p !== 'LSPV').map(pvRing);
-    case 'pvi': return PV_NAMES.map(pvRing);
+    case 'ablate-left': return [waca('left')];
+    case 'ablate-right': return [waca('right')];
+    case 'pvi': return [waca('left'), waca('right')];
     case 'cti-line': return scenario.startsWith('afl') ? [{ label: 'CTI の線', points: ctiLinePoints(engine) }] : null;
     case 'svc-isolation': return [{ label: 'SVC の輪', points: svcRingPoints(engine) }];
     case 'roof-driver': return [{ label: '天蓋の channel を横切る線', points: channelCutPoints(engine) }];

@@ -4,7 +4,7 @@ import { svcRingPoints } from '../arrhythmia/svc';
 import { channelCutPoints } from '../arrhythmia/persistent';
 import type { ArrhythmiaId, Vec3 } from '../types';
 import type { SimulationEngine } from '../sim/SimulationEngine';
-import { PV_NAMES } from '../geometry/regions';
+import { PV_NAMES, REGIONS, type PvName } from '../geometry/regions';
 import { REGION_ID } from '../geometry/regions';
 import type { PfaShape } from '../ablation/pfa';
 
@@ -49,6 +49,60 @@ export function pvRingPoints(e: SimulationEngine, pv: (typeof PV_NAMES)[number],
       z: info.ostium.z + f.u.z * c + f.v.z * s - f.axis.z * 2,
     }).point;
   });
+}
+
+/** 拡大隔離（WACA）の輪の外側の余裕 mm：同側 2 本の PV の口を囲む線を、口の縁からこれだけ外（前庭部）に引く。仮定値（教育用近似） */
+export const WACA_MARGIN_MM = 6;
+
+export type PvSide = 'left' | 'right';
+export const PV_PAIR: Record<PvSide, [PvName, PvName]> = { left: ['LSPV', 'LIPV'], right: ['RSPV', 'RIPV'] };
+
+/**
+ * 拡大隔離（wide-area circumferential ablation）の輪：同側の上下 2 本の PV をまとめて囲む、前庭部の 1 本の線。
+ * 2 本の口（円）の支持関数の最大値に余裕を足した「カプセル」形を、LA 本体の表面に投影する。
+ * 実際の臨床の PVI はこの形（PV ごとの輪ではない。先生の指摘）。
+ */
+export function wacaRingPoints(e: SimulationEngine, side: PvSide, spacingMm = 5, marginMm = WACA_MARGIN_MM): Vec3[] {
+  const infos = PV_PAIR[side].map((n) => e.model.anatomy.la.pvs.find((x) => x.name === n)!);
+  const c = { x: (infos[0].ostium.x + infos[1].ostium.x) / 2, y: (infos[0].ostium.y + infos[1].ostium.y) / 2, z: (infos[0].ostium.z + infos[1].ostium.z) / 2 };
+  const nrm = (v: Vec3) => { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; };
+  const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const axis = nrm({ x: infos[0].frame.axis.x + infos[1].frame.axis.x, y: infos[0].frame.axis.y + infos[1].frame.axis.y, z: infos[0].frame.axis.z + infos[1].frame.axis.z });
+  // u：2 本の口を結ぶ向き（軸に直交させる）、v：軸 × u
+  let u = { x: infos[0].ostium.x - infos[1].ostium.x, y: infos[0].ostium.y - infos[1].ostium.y, z: infos[0].ostium.z - infos[1].ostium.z };
+  const k = dot(u, axis); u = nrm({ x: u.x - axis.x * k, y: u.y - axis.y * k, z: u.z - axis.z * k });
+  const v = { x: axis.y * u.z - axis.z * u.y, y: axis.z * u.x - axis.x * u.z, z: axis.x * u.y - axis.y * u.x };
+  const body = laBodyVertices(e);
+  // 反対側の PV の対：後壁が狭い形（パラメトリックは左右の PV の間が数 mm）では、線が反対側の口に入らないように、左右の中間の面で止める
+  const others = PV_PAIR[side === 'left' ? 'right' : 'left'].map((n) => e.model.anatomy.la.pvs.find((x) => x.name === n)!);
+  const c2 = { x: (others[0].ostium.x + others[1].ostium.x) / 2, y: (others[0].ostium.y + others[1].ostium.y) / 2, z: (others[0].ostium.z + others[1].ostium.z) / 2 };
+  const toOther = { x: c2.x - c.x, y: c2.y - c.y, z: c2.z - c.z };
+  const half = Math.hypot(toOther.x, toOther.y, toOther.z) / 2, m = nrm(toOther);
+  // 周の長さの見積もり → 点の数
+  const sep = Math.hypot(infos[0].ostium.x - infos[1].ostium.x, infos[0].ostium.y - infos[1].ostium.y, infos[0].ostium.z - infos[1].ostium.z);
+  const rMax = Math.max(infos[0].radius, infos[1].radius) + marginMm;
+  const n = Math.max(12, Math.ceil((2 * Math.PI * rMax + 2 * sep) / spacingMm));
+  const out: Vec3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n, d = { x: u.x * Math.cos(a) + v.x * Math.sin(a), y: u.y * Math.cos(a) + v.y * Math.sin(a), z: u.z * Math.cos(a) + v.z * Math.sin(a) };
+    // 支持関数：各 PV の口（円）を方向 d に押し出した距離の最大 + 余裕
+    let R = Math.max(...infos.map((pv) => dot({ x: pv.ostium.x - c.x, y: pv.ostium.y - c.y, z: pv.ostium.z - c.z }, d) + pv.radius)) + marginMm;
+    const toward = dot(d, m);
+    if (toward > 0.2) R = Math.min(R, half / toward);
+    const q = { x: c.x + d.x * R - axis.x * 3, y: c.y + d.y * R - axis.y * 3, z: c.z + d.z * R - axis.z * 3 };
+    out.push(e.query.closestPoint(q, body).point);
+  }
+  return out;
+}
+
+/** LA 本体（PV のスリーブ・口以外）の頂点 */
+function laBodyVertices(e: SimulationEngine): number[] {
+  const la = e.mesh.parts![0], out: number[] = [];
+  for (let v = la.vertexStart; v < la.vertexStart + la.vertexCount; v++) {
+    const r = REGIONS[e.mesh.regionOfVertex[v]];
+    if (!r.endsWith('_sleeve') && !r.endsWith('_ostium')) out.push(v);
+  }
+  return out;
 }
 
 /** CTI の線の点（三尖弁輪 → IVC の口、その先 IVC の中まで） */
