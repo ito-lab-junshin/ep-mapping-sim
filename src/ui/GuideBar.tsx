@@ -28,7 +28,7 @@ export function GuideLine(props: { step: TutorialStep; ctx: TutorialContext | nu
       <p className="guide-action"><span className="guide-arrow" style={{ color: theme.colors.accent }}>▶</span> {g.action}</p>
       {p && <Progress p={p} color={theme.colors.accent} />}
       {hasTargets && (
-        <label className="check guide-target"><input type="checkbox" checked={targetHint} onChange={(e) => setTargetHint(e.target.checked)} /> 3D に目標の点線（黄色）を出す（教育用の補助）</label>
+        <label className="check guide-target"><input type="checkbox" checked={targetHint} onChange={(e) => setTargetHint(e.target.checked)} /> 3D に目標の点線を出す（教育用の補助）</label>
       )}
     </div>
   );
