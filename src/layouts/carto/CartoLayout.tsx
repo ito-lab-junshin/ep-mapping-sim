@@ -128,7 +128,11 @@ export function CartoLayout() {
                 </>
               )}
               {tab === 'ablation' && (
-                <section data-tutorial="ablation"><h2>通電（ablation）</h2><AblationConsole /></section>
+                <>
+                  <section data-tutorial="ablation"><h2>通電（ablation）</h2><AblationConsole /></section>
+                  {/* 通電に使うカテーテルをここからも選べる（ABL を持たずに通電の欄だけ見て迷わないように） */}
+                  <section><h2>カテーテル</h2><CatheterTray /></section>
+                </>
               )}
               {tab === 'verification' && (
                 <>

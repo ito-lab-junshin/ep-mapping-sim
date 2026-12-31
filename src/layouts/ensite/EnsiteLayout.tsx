@@ -186,7 +186,7 @@ export function EnsiteLayout() {
               <section data-tutorial="map"><h2>マップ（mapping）</h2><MapControls /></section>
             </>)}
             {tab === 'points' && <PointsTable />}
-            {tab === 'lesions' && <section data-tutorial="ablation"><h2>通電（lesions）</h2><AblationConsole /></section>}
+            {tab === 'lesions' && <><section data-tutorial="ablation"><h2>通電（lesions）</h2><AblationConsole /></section><section><h2>カテーテル</h2><CatheterTray /></section></>}
             {tab === 'review' && (<>
               <section data-tutorial="stimulation"><h2>刺激（pacing）</h2><StimulationPanel /></section>
               <section data-tutorial="cure"><h2>根治判定</h2><CurePanel /></section>

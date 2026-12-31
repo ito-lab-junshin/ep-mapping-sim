@@ -87,7 +87,7 @@ const pvPotential: TutorialStep = {
   instruction: '環状カテーテルを LSPV の中（口から少し奥）に置き、3 極以上を壁に接触させます。EGM の CIRC の列に、鋭い PV 電位が出ます。',
   hint: 'カテーテルを選んでいないときに 3D 上の管にマウスを乗せると、視野の隅に領域の名前（LSPV・LSPV 口など）が出ます。ループ径を PV の太さ（15〜18 mm 程度）に合わせ、押し込み（ホイール）で接触させます。',
   done: (c) => c.goals.isAchieved('pv-potential'),
-  guide: { action: 'カテーテル欄で「環状」を選び、3D で LSPV の中へドラッグ → EGM の CIRC に鋭い PV 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'] },
+  guide: { action: 'カテーテル欄で「環状」を選び、3D で LSPV の中へドラッグ → EGM の CIRC に鋭い PV 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
 };
 
 const pvEntrance: TutorialStep = {
@@ -96,7 +96,7 @@ const pvEntrance: TutorialStep = {
   hint: 'トリガーのある LSPV・RSPV は、隔離後も PV の中だけで発火が続きます（解離した PV 電位）。実臨床でも見られる所見です。',
   done: (c) => c.goals.isAchieved('entrance'),
   items: (c) => c.goals.itemStatus('entrance', c.goals.context(c.engine, c.points)).map((x) => ({ label: x.label, done: x.done })),
-  guide: { action: '「環状」を 4 本の PV に 1 本ずつ入れ、EGM の CIRC で PV 電位の消失か解離を見る', spots: ['catheter.CIRC', 'view.3d', 'view.egm'] },
+  guide: { action: '「環状」を 4 本の PV に 1 本ずつ入れ、EGM の CIRC で PV 電位の消失か解離を見る', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
 };
 
 const pvExitBlock: TutorialStep = {
@@ -160,7 +160,7 @@ export const PVI_TUTORIAL: Tutorial = {
       hint: '目安は 30 W・30 秒、点の間隔は約 5 mm 以内です。1 つの向きからは口の半周ほどしか見えないので、視点を回して後ろ側も焼きます（3D の右下の「PA」「LL」が便利です。領域の名前「LSPV 口」を目安に）。一周しても隔離にならないときは、この欄の「隙間のヒントを表示」で、残っている通り道の位置を 3D に出せます（教育用の補助）。接触圧が低いと病変が浅くなります。貫壁性の表示も見てください。',
       gapHint: true,
       done: (c) => isolatedPvs(c.engine).includes('LSPV'),
-  guide: { action: '「エネルギー」を RF → カテーテル欄で「ABL」を選ぶ → 3D の黄色い点線（LSPV の輪）の 1 点をクリックして ABL を当てる → 「通電開始」→ 赤いタグが付いたら隣の点へ。点線が全部埋まるまで（視点ボタンの PA・LL で裏側も）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('ablate-lspv', 'LSPV の輪'), view: 'PA' },
+  guide: { action: '「エネルギー」を RF → カテーテル欄で「ABL」を選ぶ → 3D の黄色い点線（LSPV の輪）の 1 点をクリックして ABL を当てる → 「通電開始」→ 赤いタグが付いたら隣の点へ。点線が全部埋まるまで（視点ボタンの PA・LL で裏側も）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('ablate-lspv', 'LSPV の輪'), view: 'PA', catheter: 'abl' },
     },
     {
       id: 'all-pvs', title: '残りの PV も隔離する', target: 'ablation',
@@ -177,7 +177,7 @@ export const PVI_TUTORIAL: Tutorial = {
 };
 
 /** エネルギーを選ぶ手順
-  guide: { action: 'LIPV・RSPV・RIPV も同じ：3D の黄色い点線の上に ABL を置いて「通電開始」を繰り返し、3 つの輪を埋める', spots: ['ablation.start', 'view.3d'], progress: targetsProgress('all-pvs', '残り 3 本の輪'), view: 'PA' },（クライオバルーン・PFA の PVI） */
+  guide: { action: 'LIPV・RSPV・RIPV も同じ：3D の黄色い点線の上に ABL を置いて「通電開始」を繰り返し、3 つの輪を埋める', spots: ['ablation.start', 'view.3d'], progress: targetsProgress('all-pvs', '残り 3 本の輪'), view: 'PA', catheter: 'abl' },（クライオバルーン・PFA の PVI） */
 const chooseEnergy = (energy: EnergyId, label: string, why: string): TutorialStep => ({
   id: 'energy', title: `エネルギーを「${label}」にする`, target: 'ablation',
   instruction: `通電の欄の「エネルギー」で「${label}」を選びます。${why}`,
@@ -342,14 +342,14 @@ export const SVC_TUTORIAL: Tutorial = {
       instruction: '環状カテーテルを SVC の中（SVC–RA 接合部より上）に置き、3 極以上を壁に接触させます。速く不規則な SVC 電位が出ます。',
       hint: 'カテーテルを選んでいないときに 3D 上の管にマウスを乗せると、領域の名前（SVC）が出ます。ループ径を SVC の太さに合わせ、押し込み（ホイール）で接触させます。',
       done: (c) => c.goals.isAchieved('svc-potential'),
-  guide: { action: 'カテーテル欄で「環状」を選び、3D で SVC の中（接合部より上）へドラッグ → EGM の CIRC に SVC 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'] },
+  guide: { action: 'カテーテル欄で「環状」を選び、3D で SVC の中（接合部より上）へドラッグ → EGM の CIRC に SVC 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
     },
     {
       id: 'svc-isolation', title: 'SVC を隔離する', target: 'ablation', gapHint: true,
       instruction: 'エネルギーを RF にして、SVC–RA 接合部より少し上（SVC 側）を一周するように通電します。',
       hint: 'SVC は管なので、1 つの向きからは前か後ろの半分しか焼けません。3D の右下の視点のボタンで AP・PA に加えて RL・LL からも見て、一周に隙間を残さないようにします（AP と PA だけでは横に隙間が残りました）。「隙間のヒントを表示」で、SVC の残っている通り道の位置を見られます（教育用の補助）。前外側の洞結節の近くと、後外側の右横隔神経の走行の近くでは注意が出ます。注意が出たら、その場所を避けるか、出力・時間を控えます（合併症は再現しません）。貫壁にならない浅い通電は、待機の後に再伝導します。通電の欄の貫壁性の表示も見てください。',
       done: (c) => c.goals.isAchieved('svc-isolation'),
-  guide: { action: '「エネルギー」を RF → 「ABL」を選ぶ → 3D の黄色い点線（SVC の輪）の点に ABL を置いて「通電開始」を繰り返す（AP・PA・RL・LL から見て一周）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('svc-isolation', 'SVC の輪'), view: 'AP' },
+  guide: { action: '「エネルギー」を RF → 「ABL」を選ぶ → 3D の黄色い点線（SVC の輪）の点に ABL を置いて「通電開始」を繰り返す（AP・PA・RL・LL から見て一周）', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('svc-isolation', 'SVC の輪'), view: 'AP', catheter: 'abl' },
     },
     {
       id: 'af-stopped', title: 'AF が止まったことを確かめる', target: 'goals',
@@ -389,7 +389,7 @@ export const PERSISTENT_TUTORIAL: Tutorial = {
       instruction: 'エネルギーを RF にして、中心の瘢痕の縁から外側の線維化の輪まで、遅い伝導の輪（channel）を横切るように点を並べて通電します。低電位領域を囲んで隔離してもかまいません。',
       hint: 'channel は瘢痕の外側の、0.1〜0.5 mV 程度の帯です。瘢痕と正常な心房のあいだを、隙間なく 1 本の線でつなぎます。',
       done: (c) => c.goals.isAchieved('roof-driver'),
-  guide: { action: '「エネルギー」を RF → 「ABL」を選ぶ → 3D の黄色い点線（天蓋の瘢痕の縁から外へ）の点に ABL を置いて「通電開始」を繰り返す', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('roof-driver', '線の点'), view: 'SUP' },
+  guide: { action: '「エネルギー」を RF → 「ABL」を選ぶ → 3D の黄色い点線（天蓋の瘢痕の縁から外へ）の点に ABL を置いて「通電開始」を繰り返す', spots: ['ablation.energy', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('roof-driver', '線の点'), view: 'SUP', catheter: 'abl' },
     },
     {
       id: 'af-stopped', title: 'AF が止まったことを確かめる', target: 'goals',
@@ -451,7 +451,7 @@ function aflTutorial(direction: 'ccw' | 'cw'): Tutorial {
         hint: '三尖弁輪の縁から、ホバーで「IVC」と出る所まで隙間なく焼きます（IVC 側の端を残すと、そこを粗動が抜けます）。三尖弁輪側は壁が厚い（5 mm）ので、30 W では貫壁しにくくなります。40 W か、接触圧を上げた長めの通電にします。貫壁性の表示を見ながら進めます。線が完成しないときは「隙間のヒントを表示」で、残っている通り道の位置を見られます（教育用の補助）。',
         gapHint: true,
         done: (c) => c.goals.isAchieved('cti-line'),
-        guide: { action: '「エネルギー」を RF、「出力」を 40 W → 「ABL」を選ぶ → 3D の黄色い点線（CTI の線、三尖弁輪 → IVC）の端の点をクリックして「通電開始」→ 赤いタグが付いたら隣の点へ、線が全部埋まるまで', spots: ['ablation.energy', 'ablation.power', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('cti-line', 'CTI の線'), view: 'LAO' },
+        guide: { action: '「エネルギー」を RF、「出力」を 40 W → 「ABL」を選ぶ → 3D の黄色い点線（CTI の線、三尖弁輪 → IVC）の端の点をクリックして「通電開始」→ 赤いタグが付いたら隣の点へ、線が全部埋まるまで', spots: ['ablation.energy', 'ablation.power', 'catheter.ABL', 'view.3d', 'ablation.start'], progress: targetsProgress('cti-line', 'CTI の線'), view: 'LAO', catheter: 'abl' },
       },
       {
         id: 'bidirectional', title: '両方向性ブロックを確かめる', target: 'stimulation',
@@ -478,7 +478,7 @@ export const AVNRT_TUTORIAL: Tutorial = {
       instruction: 'His カテーテルの遠位を三尖弁輪の His 部位に接触させ、HIS d に A・H・V の 3 つの電位が出ることを確かめます。His 部位が Koch 三角の頂点です。',
       hint: 'カテーテル欄で His を選び、経路上の位置を調整します。',
       done: (c) => c.goals.isAchieved('his'),
-  guide: { action: 'カテーテル欄で「His」を選び、「経路上の位置」で His 部位へ → EGM の HIS d に A・H・V', spots: ['catheter.HIS', 'view.egm'] },
+  guide: { action: 'カテーテル欄で「His」を選び、「経路上の位置」で His 部位へ → EGM の HIS d に A・H・V', spots: ['catheter.HIS', 'view.egm'], catheter: 'his' },
     },
     buildOptional('RA', 'Koch 三角（His 部位・CS 口・三尖弁輪の中隔側）'),
     paraHisianStep,
@@ -502,7 +502,7 @@ export const AVNRT_TUTORIAL: Tutorial = {
       instruction: 'ABL を Koch 三角の後下方（CS 口と三尖弁輪の間、「遅伝導路部位」の領域の中）に置き、RF で通電します。洞調律で通電するのが標準で、通電中の接合部調律が目印です。接合部調律のときに VA ブロック（房室ブロックの兆候）が出たら、すぐ通電を止めます。',
       hint: '頻拍が続いているときは、通電欄の「アデノシン負荷」で止めます（房室結節が数秒止まり、AVNRT は房室結節を回路に含むので止まります）。His 部位に近づきすぎると注意が出ます（房室ブロックの危険）。CS 口の高さより下で通電します。遅伝導路は領域なので、一部だけ焼けた状態（修飾）でも、jump は残ってエコーが出ず非誘発になることがあります。',
       done: (c) => c.goals.isAchieved('junctional'),
-  guide: { action: 'エネルギーを RF にし、ABL を Koch 三角の後下方（遅伝導路部位）に当てて「通電開始」→ 接合部調律が目印', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start', 'view.3d'] },
+  guide: { action: 'エネルギーを RF にし、ABL を Koch 三角の後下方（遅伝導路部位）に当てて「通電開始」→ 接合部調律が目印', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start', 'view.3d'], catheter: 'abl' },
     },
     {
       id: 'noninducible', title: '非誘発を確かめる', target: 'stimulation',
@@ -549,7 +549,7 @@ export const WPW_TUTORIAL: Tutorial = {
       instruction: '最早期の部位に ABL を置き、RF で通電します。洞調律（デルタ波の消失を目印に）か心房ペーシング中に通電するのが標準です。AVRT 中の通電もできますが、頻拍が止まるときにカテーテルがずれやすいので注意します。',
       hint: '僧帽弁輪の縁に近い部位です。副伝導路は 1 本の束なので、心房側の付着部が病変に入れば伝導は途絶えます。頻拍が続いているときは、通電欄の「アデノシン負荷」で止められます（房室結節が数秒止まる。副伝導路は止まらないので、そのあいだの洞調律はデルタ波が最大になります）。',
       done: (c) => c.goals.isAchieved('ap-ablation'),
-  guide: { action: 'エネルギーを RF にし、ABL を最早期の点に当てて「通電開始」', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start'] },
+  guide: { action: 'エネルギーを RF にし、ABL を最早期の点に当てて「通電開始」', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start'], catheter: 'abl' },
     },
     {
       id: 'delta-gone', title: 'デルタ波の消失と非誘発を確かめる', target: 'stimulation',
@@ -600,7 +600,7 @@ export const AT_TUTORIAL: Tutorial = {
       instruction: '最早期の部位に ABL を置き、頻拍中に RF で通電します。通電中に頻拍が止まるのが良い所見です。',
       hint: '巣は 1 点なので、最早期の点に正確に当てます。頻拍が止まらなければ、マップを見直して最早期の部位を探し直します。',
       done: (c) => c.goals.isAchieved('focus-ablation'),
-  guide: { action: 'エネルギーを RF にし、ABL を最早期の点に当てて「通電開始」→ 頻拍が止まる', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start'] },
+  guide: { action: 'エネルギーを RF にし、ABL を最早期の点に当てて「通電開始」→ 頻拍が止まる', spots: ['ablation.energy', 'catheter.ABL', 'ablation.start'], catheter: 'abl' },
     },
     {
       id: 'noninducible', title: '非誘発を確かめる', target: 'stimulation',

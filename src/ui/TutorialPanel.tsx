@@ -77,7 +77,8 @@ export function TutorialPanel() {
     const g = guideOf(curStep);
     if (g.wallHint) setShowTruth(true);
     if (g.view) useSim.getState().requestView(g.view);
-  }, [guided, curStep, setShowTruth]);
+    if (g.catheter && engine.spec(g.catheter)) useSim.getState().setActiveCatheter(g.catheter);
+  }, [guided, curStep, setShowTruth, engine]);
 
   // 対象の操作欄を強調する
   const target = curStep?.target ?? null;

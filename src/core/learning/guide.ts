@@ -33,6 +33,8 @@ export interface StepGuide {
   progress?(ctx: TutorialContext): GuideProgress | null;
   /** この手順に入ったとき、形を作る補助（壁の目安の線）を自動で出す */
   wallHint?: boolean;
+  /** この手順に入ったとき、このカテーテルを選んだ状態にする（カテーテルの id。学習者が「どれを持つか」で迷わないように） */
+  catheter?: 'abl' | 'circ' | 'his' | 'ms' | 'halo';
   /** この手順に入ったとき、3D の視点をこのプリセットに向ける（src/state/viewPresets.ts の名前） */
   view?: 'AP' | 'PA' | 'LAO' | 'RAO' | 'LL' | 'RL' | 'SUP';
 }
