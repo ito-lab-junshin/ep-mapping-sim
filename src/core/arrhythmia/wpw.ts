@@ -116,7 +116,7 @@ const goals: LearningGoal[] = [
  *  - 誘発：副伝導路の近くの心房からの S1-S2。S2 が副伝導路の順行性 ERP に入ると房室結節だけを下行し、
  *    副伝導路を逆行して順行性 AVRT（心室刺激でも可）
  *  - 根治：副伝導路の頂点が病変 → デルタ波が消え、同じプロトコルで非誘発
- *  - 右側・中隔（と部位を伏せたとき）は三尖弁輪にハロー 20 極を置く
+ *  - 右側・中隔（と部位を伏せたとき）は三尖弁輪にヘイロー 20 極を置く
  */
 export const wpwScenario: ArrhythmiaScenario = {
   id: 'wpw',
@@ -132,7 +132,7 @@ export const wpwScenario: ArrhythmiaScenario = {
     c.pathways = c.pathways.slice(0, 1);
     c.pathways[0].params = { ...c.pathways[0].params, erpMs: WPW_AV_NODE_ERP_MS };
     c.setAccessoryPathway(accessoryPathwayVertices(engine, site), site);
-    // 右側・中隔の副伝導路（と部位を伏せたとき）は、三尖弁輪のマッピングにハロー 20 極を置く
+    // 右側・中隔の副伝導路（と部位を伏せたとき）は、三尖弁輪のマッピングにヘイロー 20 極を置く
     if (site !== 'leftFreeWall' || engine.caseOptions.apHidden) {
       engine.setPlacement('halo', { kind: 'path', s: engine.paths.halo.defaultS, heightMm: 1 });
     }

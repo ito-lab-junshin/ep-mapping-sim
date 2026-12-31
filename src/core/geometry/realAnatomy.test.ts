@@ -69,7 +69,7 @@ describe('実形状の解剖モデル（試験版）', () => {
     }
   }, 300_000);
 
-  it('PV の口（スリーブの付け根の輪の重心）から軸に沿って置いた環状カテーテルは、曲がった RSPV でもその PV に入る', () => {
+  it('PV の口（スリーブの付け根の輪の重心）から軸に沿って置いた Lasso カテーテルは、曲がった RSPV でもその PV に入る', () => {
     const e = new SimulationEngine(model);
     for (const pv of e.model.anatomy.la.pvs) {
       const p = { x: pv.ostium.x + pv.frame.axis.x * 6, y: pv.ostium.y + pv.frame.axis.y * 6, z: pv.ostium.z + pv.frame.axis.z * 6 };

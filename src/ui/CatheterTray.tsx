@@ -26,7 +26,7 @@ function status(spec: CatheterSpec): string {
 
 /**
  * カテーテル一覧（§10）。選んだカテーテルを 3D 上で動かす。
- * 経路カテーテル（CS・His・HRA）は経路上の位置、自由配置（ABL・環状・多極）は表面上の任意の点。
+ * 経路カテーテル（CS・His・HRA）は経路上の位置、自由配置（ABL・Lasso・多極）は表面上の任意の点。
  * 多極スプライン／グリッドはテーマの機能フラグで出し分ける。クライオバルーン・PFA は通電欄で PV を選んで置く。
  */
 export function CatheterTray() {

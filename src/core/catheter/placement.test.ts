@@ -38,7 +38,7 @@ describe('経路カテーテル（CS・His・HRA）', () => {
   });
 });
 
-describe('自由配置カテーテル（ABL・環状・多極）', () => {
+describe('自由配置カテーテル（ABL・Lasso・多極）', () => {
   const lateral = laBodyPointTowards(model, { x: 1, y: -0.35, z: 0 });
 
   it('ABL：先端だけ接触し、表面から外れない', () => {

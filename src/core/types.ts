@@ -100,8 +100,8 @@ export type CatheterKind =
   | 'his_quadripolar'   // His 4 極
   | 'rv_quadripolar'    // RV 4 極
   | 'hra_quadripolar'   // 高位右房 4 極
-  | 'halo_20'           // ハロー 20 極（三尖弁輪）
-  | 'circular_mapping'  // 環状マッピング（Lasso 風）
+  | 'halo_20'           // ヘイロー 20 極（三尖弁輪）
+  | 'circular_mapping'  // 環状マッピング（ Lasso）
   | 'multispline'       // 多極（PentaRay 風）
   | 'grid'              // グリッド型（HD Grid 風）
   | 'ablation_tip'      // アブレーション先端（RF）
@@ -306,9 +306,9 @@ export type LearningEvent =
     lesionCount: number;
     /** 刺激した電極が壁に接触していたか */
     contact: boolean;
-    /** 環状カテーテルが入っていた PV（なければ null） */
+    /** Lasso カテーテルが入っていた PV（なければ null） */
     circPv: string | null;
-    /** そのとき環状カテーテルの PV が隔離されていたか */
+    /** そのとき Lasso カテーテルの PV が隔離されていたか */
     circPvIsolated: boolean;
   }
   | { kind: 'answer'; time: number; question: 'afl-direction'; value: 'ccw' | 'cw'; correct: boolean }

@@ -83,28 +83,28 @@ const reconnection: TutorialStep = {
 };
 
 const pvPotential: TutorialStep = {
-  id: 'pv-potential', title: '環状カテーテルで PV 電位を見る', target: 'catheters',
-  instruction: '環状カテーテルを LSPV の中（口から少し奥）に置き、3 極以上を壁に接触させます。EGM の CIRC の列に、鋭い PV 電位が出ます。',
+  id: 'pv-potential', title: 'Lasso カテーテルで PV 電位を見る', target: 'catheters',
+  instruction: 'Lasso カテーテルを LSPV の中（口から少し奥）に置き、3 極以上を壁に接触させます。EGM の CIRC の列に、鋭い PV 電位が出ます。',
   hint: 'カテーテルを選んでいないときに 3D 上の管にマウスを乗せると、視野の隅に領域の名前（LSPV・LSPV 口など）が出ます。ループ径を PV の太さ（15〜18 mm 程度）に合わせ、押し込み（ホイール）で接触させます。',
   done: (c) => c.goals.isAchieved('pv-potential'),
-  guide: { action: 'カテーテル欄で「環状」を選び、3D で LSPV の中へドラッグ → EGM の CIRC に鋭い PV 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
+  guide: { action: 'カテーテル欄で「Lasso」を選び、3D で LSPV の中へドラッグ → EGM の CIRC に鋭い PV 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
 };
 
 const pvEntrance: TutorialStep = {
   id: 'entrance', title: '4 本の PV で entrance block を確かめる', target: 'catheters',
-  instruction: '環状カテーテルを 4 本の PV に 1 本ずつ入れ、PV 電位が消えたか、LA と無関係なリズムで出ている（解離）ことを確かめます。確かめた PV にチェックが付きます。',
+  instruction: 'Lasso カテーテルを 4 本の PV に 1 本ずつ入れ、PV 電位が消えたか、LA と無関係なリズムで出ている（解離）ことを確かめます。確かめた PV にチェックが付きます。',
   hint: 'トリガーのある LSPV・RSPV は、隔離後も PV の中だけで発火が続きます（解離した PV 電位）。実臨床でも見られる所見です。',
   done: (c) => c.goals.isAchieved('entrance'),
   items: (c) => c.goals.itemStatus('entrance', c.goals.context(c.engine, c.points)).map((x) => ({ label: x.label, done: x.done })),
-  guide: { action: '「環状」を 4 本の PV に 1 本ずつ入れ、EGM の CIRC で PV 電位の消失か解離を見る', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
+  guide: { action: '「Lasso」を 4 本の PV に 1 本ずつ入れ、EGM の CIRC で PV 電位の消失か解離を見る', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
 };
 
 const pvExitBlock: TutorialStep = {
   id: 'exit-block', title: 'exit block を確かめる', target: 'stimulation',
-  instruction: '隔離した PV に環状カテーテルを置き、刺激部位を「環状（1-2）」にして刺激します。PV の中は捕捉されますが（局所の捕捉）、LA・CS には伝わりません。',
-  hint: '刺激の方法はバーストでもかまいません。環状カテーテルが壁に接触していないと捕捉しません。',
+  instruction: '隔離した PV に Lasso カテーテルを置き、刺激部位を「Lasso（1-2）」にして刺激します。PV の中は捕捉されますが（局所の捕捉）、LA・CS には伝わりません。',
+  hint: '刺激の方法はバーストでもかまいません。Lasso カテーテルが壁に接触していないと捕捉しません。',
   done: (c) => c.goals.isAchieved('exit-block'),
-  guide: { action: '刺激欄で「部位」を「環状（1-2）」にして「刺激を開始」→ LA・CS に伝わらないことを見る', spots: ['stim.site', 'stim.start'] },
+  guide: { action: '刺激欄で「部位」を「Lasso（1-2）」にして「刺激を開始」→ LA・CS に伝わらないことを見る', spots: ['stim.site', 'stim.start'] },
 };
 
 const pvScenario: TutorialStep = {
@@ -339,10 +339,10 @@ export const SVC_TUTORIAL: Tutorial = {
       '隔離した PV の中では、トリガーが LA と無関係に発火し続けます（解離）。'),
     {
       id: 'svc-potential', title: 'SVC 電位を記録する', target: 'catheters',
-      instruction: '環状カテーテルを SVC の中（SVC–RA 接合部より上）に置き、3 極以上を壁に接触させます。速く不規則な SVC 電位が出ます。',
+      instruction: 'Lasso カテーテルを SVC の中（SVC–RA 接合部より上）に置き、3 極以上を壁に接触させます。速く不規則な SVC 電位が出ます。',
       hint: 'カテーテルを選んでいないときに 3D 上の管にマウスを乗せると、領域の名前（SVC）が出ます。ループ径を SVC の太さに合わせ、押し込み（ホイール）で接触させます。',
       done: (c) => c.goals.isAchieved('svc-potential'),
-  guide: { action: 'カテーテル欄で「環状」を選び、3D で SVC の中（接合部より上）へドラッグ → EGM の CIRC に SVC 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
+  guide: { action: 'カテーテル欄で「Lasso」を選び、3D で SVC の中（接合部より上）へドラッグ → EGM の CIRC に SVC 電位', spots: ['catheter.CIRC', 'view.3d', 'view.egm'], catheter: 'circ' },
     },
     {
       id: 'svc-isolation', title: 'SVC を隔離する', target: 'ablation', gapHint: true,
@@ -412,7 +412,7 @@ function aflTutorial(direction: 'ccw' | 'cw'): Tutorial {
   return {
     id: ccw ? 'afl-ccw' : 'afl-cw', title: ccw ? '通常型 AFL（反時計回り）' : '通常型 AFL（時計回り）', scenario,
     steps: [
-      chooseScenario(scenario, name, 'ハロー 20 極が三尖弁輪の側壁に、CS 10 極が CS に置かれています。'),
+      chooseScenario(scenario, name, 'ヘイロー 20 極が三尖弁輪の側壁に、CS 10 極が CS に置かれています。'),
       {
         id: 'induce', title: '粗動を誘発する', target: 'stimulation',
         instruction: ccw
@@ -425,11 +425,11 @@ function aflTutorial(direction: 'ccw' | 'cw'): Tutorial {
       {
         id: 'direction', title: '旋回方向を答える', target: 'goals',
         instruction: ccw
-          ? 'EGM でハローと CS の順序を読みます。反時計回りでは H 19-20 → H 1-2（側壁を下行）→ CTI → CS 9-10 → CS 1-2 の順です。ゴール一覧の設問で旋回方向を選びます。'
-          : 'EGM でハローと CS の順序を読みます。時計回りでは CS 9-10 → CS 1-2 と同じころに CTI → H 1-2 → H 19-20（側壁を上行）の順です。ゴール一覧の設問で旋回方向を選びます。',
-        hint: 'CS はどちらの向きでも近位 → 遠位です。見分けるのはハローの向きと、ハローの遠位（H 1-2）と CS 口（CS 9-10）のどちらが先かです。反対向きの症例と見比べると分かりやすくなります。ハローの遠位（H 1-2）は EGM パネルの下のほうにあるので、パネルをスクロールして見ます。体表 ECG の粗動波は、通電欄の「アデノシン負荷」で房室結節を数秒止めると、QRS に重ならず見やすくなります（粗動は止まりません）。',
+          ? 'EGM でヘイローと CS の順序を読みます。反時計回りでは H 19-20 → H 1-2（側壁を下行）→ CTI → CS 9-10 → CS 1-2 の順です。ゴール一覧の設問で旋回方向を選びます。'
+          : 'EGM でヘイローと CS の順序を読みます。時計回りでは CS 9-10 → CS 1-2 と同じころに CTI → H 1-2 → H 19-20（側壁を上行）の順です。ゴール一覧の設問で旋回方向を選びます。',
+        hint: 'CS はどちらの向きでも近位 → 遠位です。見分けるのはヘイローの向きと、ヘイローの遠位（H 1-2）と CS 口（CS 9-10）のどちらが先かです。反対向きの症例と見比べると分かりやすくなります。ヘイローの遠位（H 1-2）は EGM パネルの下のほうにあるので、パネルをスクロールして見ます。体表 ECG の粗動波は、通電欄の「アデノシン負荷」で房室結節を数秒止めると、QRS に重ならず見やすくなります（粗動は止まりません）。',
         done: (c) => c.goals.isAchieved('direction'),
-        guide: { action: 'EGM でハロー（H 19-20 → H 1-2）と CS の順序を読み、ゴール一覧の「反時計回り／時計回り」を押す', spots: ['view.egm', 'goals.direction'] },
+        guide: { action: 'EGM でヘイロー（H 19-20 → H 1-2）と CS の順序を読み、ゴール一覧の「反時計回り／時計回り」を押す', spots: ['view.egm', 'goals.direction'] },
       },
       {
         id: 'build-ra', title: '（任意）収集モードで RA の形を作る', target: 'geometry', optional: true, coverage: 'RA',
@@ -455,7 +455,7 @@ function aflTutorial(direction: 'ccw' | 'cw'): Tutorial {
       },
       {
         id: 'bidirectional', title: '両方向性ブロックを確かめる', target: 'stimulation',
-        instruction: '「CS 口」から刺激してハローが近位（H 19-20）→ 遠位（H 1-2）の順に下行すること、「低位外側 RA」（または「ハロー遠位」）から刺激して CS 口が遅れて興奮することを確かめます。',
+        instruction: '「CS 口」から刺激してヘイローが近位（H 19-20）→ 遠位（H 1-2）の順に下行すること、「低位外側 RA」（または「ヘイロー遠位」）から刺激して CS 口が遅れて興奮することを確かめます。',
         hint: '線の後に、両側から 1 回ずつ刺激プロトコルを行います。',
         done: (c) => c.goals.isAchieved('bidirectional'),
         guide: { action: '刺激欄で「部位」を「CS 口」にして「刺激を開始」、次に「低位外側 RA」にしてもう一度「刺激を開始」', spots: ['stim.site', 'stim.start'] },

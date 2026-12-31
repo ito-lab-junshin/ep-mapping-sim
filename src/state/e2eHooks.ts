@@ -45,7 +45,7 @@ const api = {
   engine,
   store: useSim,
 
-  /** カテーテルを置く（自由配置。環状は diameterMm も） */
+  /** カテーテルを置く（自由配置。Lasso は diameterMm も） */
   place(id: string, where: Where, opts: { heightMm?: number; diameterMm?: number; rotationDeg?: number } = {}) {
     const e = engine();
     placeCatheter(e, id, {
@@ -92,7 +92,7 @@ const api = {
     allPvRings: (spacingMm = 5) => PV_NAMES.flatMap((pv) => pvRingPoints(engine(), pv, spacingMm)),
     ctiLine: (spacingMm = 4) => ctiLinePoints(engine(), spacingMm),
     svcRing: () => svcRingPoints(engine()),
-    /** SVC の中（接合部から長さの 4 割の奥）の壁の点：環状カテーテルを置く */
+    /** SVC の中（接合部から長さの 4 割の奥）の壁の点：Lasso カテーテルを置く */
     svcInside: () => {
       const e = engine(), o = e.model.anatomy.ra.svc, len = svcLengthMm(e);
       const p = { x: o.center.x - o.axis.x * len * 0.4, y: o.center.y - o.axis.y * len * 0.4, z: o.center.z - o.axis.z * len * 0.4 };

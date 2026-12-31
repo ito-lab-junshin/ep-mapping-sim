@@ -97,7 +97,7 @@ export function deriveModel(m: LabeledBiatrialMesh, labels?: LabelFile): Biatria
   // ── PV
   // 口（ostium）：スリーブの付け根の輪（スリーブと、口のラベル・LA 本体との境目）の重心。軸：口から PV の先（開口）への向き。
   // 開口の向きから口までまっすぐ戻ると、曲がった PV（実形状の RSPV など）では口が PV の外（中隔）になり、
-  // 環状カテーテルを PV に入れられなかった（実形状のチュートリアルの通し確認で発見）
+  // Lasso カテーテルを PV に入れられなかった（実形状のチュートリアルの通し確認で発見）
   const nbs = buildNeighbors(n, indices);
   const pvIds = new Set(PV_NAMES.flatMap((p) => [REGION_ID[PV_SLEEVE[p]], REGION_ID[PV_OSTIUM[p]]]));
   const pvs: PvInfo[] = PV_NAMES.map((pvName) => {

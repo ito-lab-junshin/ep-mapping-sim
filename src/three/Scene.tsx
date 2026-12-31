@@ -6,6 +6,7 @@ import { PointMarkers } from './PointMarkers';
 import { AblationDevices } from './AblationDevices';
 import { INITIAL_CAMERA, ViewControls } from './ViewControls';
 import { TargetMarkers } from './TargetMarkers';
+import { AblationSound } from './AblationSound';
 import { FullscreenButton } from '../ui/FullscreenButton';
 import { GapMarkers } from './GapMarkers';
 import { VIEW_PRESETS, VIEW_PRESET_NAMES, type ViewPresetName } from '../state/viewPresets';
@@ -56,7 +57,7 @@ function GeometryCollector({ engine }: { engine: SimulationEngine }) {
     const now = state.clock.elapsedTime * 1000;
     if (now - last.current.at < 100 || engine.placementVersion === last.current.version) return;
     last.current = { at: now, version: engine.placementVersion };
-    // マッピングに使う自由配置のカテーテル（ABL・環状・多極）だけ。CS・His・HRA は収集に使わない
+    // マッピングに使う自由配置のカテーテル（ABL・Lasso・多極）だけ。CS・His・HRA は収集に使わない
     const cats = engine.specs.filter((sp) => sp.mode === 'free').map((sp) => sp.catheter);
     if (getAcquisition(engine).collect(cats)) s.bumpGeometry();
   });
@@ -159,6 +160,7 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         {!secondary && <GeometryCollector engine={engine} />}
         <GapMarkers engine={engine} theme={theme} />
         {!secondary && <TargetMarkers engine={engine} theme={theme} />}
+        {!secondary && <AblationSound engine={engine} />}
         <ViewControls enabled fixed={secondary} fitTo={fitTo} />
       </Canvas>
       {(secondary || hideOverlays) ? null : <>

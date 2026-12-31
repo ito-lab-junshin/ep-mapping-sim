@@ -36,7 +36,7 @@ export type PacingSite = 'HRA' | 'CS_PROX' | 'CS_DIST' | 'CS_OS' | 'LOW_LATERAL_
 
 export const PACING_SITE_LABEL: Record<PacingSite, string> = {
   HRA: 'HRA', CS_PROX: 'CS 近位（9-10）', CS_DIST: 'CS 遠位（1-2）', CS_OS: 'CS 口',
-  LOW_LATERAL_RA: '低位外側 RA', HALO_DIST: 'ハロー遠位（1-2）', ABL: 'ABL 先端', CIRC: '環状（1-2）', RV: 'RV（心室）',
+  LOW_LATERAL_RA: '低位外側 RA', HALO_DIST: 'ヘイロー遠位（1-2）', ABL: 'ABL 先端', CIRC: 'Lasso（1-2）', RV: 'RV（心室）',
   PARA_HIS_HIGH: 'His 近傍・高出力（His＋心室を捕捉）', PARA_HIS_LOW: 'His 近傍・低出力（心室だけを捕捉）',
 };
 
@@ -107,7 +107,7 @@ export class SimulationEngine {
   private sampler: (() => number)[] = [];
   /** 現在のサンプルでの、電極ごとの単極電位 mV（メッシュ上に置かれたカテーテル） */
   private uni = new Map<string, Float32Array>();
-  /** マッピングに使うカテーテル（環状・多極・ABL）の、電極ごとの単極電位の履歴 */
+  /** マッピングに使うカテーテル（Lasso・多極・ABL）の、電極ごとの単極電位の履歴 */
   private uniHistory = new Map<string, RingBuffer[]>();
   /** カテーテルごとの「最後に動かした」ときの電極の位置と時刻（点の取得は、この時刻より後の拍だけを使う） */
   private settled = new Map<string, { positions: Vec3[]; time: number }>();
@@ -344,7 +344,7 @@ export class SimulationEngine {
       case 'CS_DIST': return { kind: 'atrium', vertex: nearest('cs', 0, a.anchors.csOs.vertex) };
       case 'CS_OS': return { kind: 'atrium', vertex: a.anchors.csOs.vertex };
       case 'ABL': return { kind: 'atrium', vertex: nearest('abl', 0, a.anchors.sinusNode.vertex) };
-      // 環状・ハローの電極からの刺激：電極が壁に接触していなければ捕捉しない（刺激アーチファクトだけ）
+      // 環状・ヘイローの電極からの刺激：電極が壁に接触していなければ捕捉しない（刺激アーチファクトだけ）
       case 'CIRC': return this.electrodeTarget('circ', 0);
       case 'HALO_DIST': return this.electrodeTarget('halo', 0);
       case 'LOW_LATERAL_RA': {
@@ -410,7 +410,7 @@ export class SimulationEngine {
     this.foci.push({ vertex, minClMs, maxClMs, rng, next: this.time + minClMs + rng() * (maxClMs - minClMs) });
   }
 
-  /** 電極の単極電位の履歴（環状・多極・ABL のみ。サンプル間隔 sampleMs、最後が現在） */
+  /** 電極の単極電位の履歴（Lasso・多極・ABL のみ。サンプル間隔 sampleMs、最後が現在） */
   unipolarHistory(catheterId: string, electrode: number): RingBuffer | undefined {
     return this.uniHistory.get(catheterId)?.[electrode];
   }

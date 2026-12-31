@@ -16,7 +16,7 @@ export const DISCLAIMER = [
   '病変モデル・電気生理モデルは教育用に単純化した近似である。',
 ];
 
-const TRADEMARKS = 'CARTO®（Biosense Webster / J&J MedTech）、EnSite™（Abbott）、OPAL HDx™（Boston Scientific）は各社の商標。本アプリの「CARTO 風」「EnSite 風」「OPAL HDx 風」は公開情報から受ける画面の印象を再現した非公式のテーマで、内部アルゴリズムは再現していない。';
+const TRADEMARKS = 'CARTO®（Biosense Webster / J&J MedTech）、EnSite™（Abbott）、OPAL HDx™（Boston Scientific）は各社の商標。本アプリの「CARTO 風」「EnSite 風」「OPAL HDx 風」は公開情報から受ける画面の印象を再現した非公式のテーマで、内部アルゴリズムは再現していない。カテーテルの「Lasso」「Halo（ヘイロー）」は Biosense Webster の商標で、現場で使われる呼び名として表示している（本アプリは模式的な環状 10 極・20 極のカテーテルで、製品の寸法・電極配置を再現したものではない）。';
 
 /** Markdown の行内の `コード` を <code> にする */
 function inline(text: string): ReactNode[] {

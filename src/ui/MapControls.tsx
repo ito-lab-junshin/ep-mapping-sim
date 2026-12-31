@@ -39,7 +39,7 @@ export function MapControls() {
         <button onClick={() => clearPoints(engine)}>消去</button>
       </div>
       <p className="note">
-        {cats.length ? `取得に使うカテーテル：${cats.map((c) => c.catheter.label).join('・')}（接触している電極の組ごとに 1 点）` : '環状・多極・ABL を心房に置くと取得できます。'}
+        {cats.length ? `取得に使うカテーテル：${cats.map((c) => c.catheter.label).join('・')}（接触している電極の組ごとに 1 点）` : 'Lasso・多極・ABL を心房に置くと取得できます。'}
       </p>
       {s.acquireMessage && <p className="note map-message">{s.acquireMessage}</p>}
       <label className="check" data-spot="map.auto"><input type="checkbox" checked={s.autoAcquire} onChange={(e) => s.setAutoAcquire(e.target.checked)} /> 多極カテーテルで 1 拍ごとに自動取得</label>

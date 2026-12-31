@@ -7,7 +7,7 @@ import { tryInduce } from '../arrhythmia/common';
 import { REGIONS } from '../geometry/regions';
 import type { PacingSite } from '../sim/SimulationEngine';
 
-describe('ハロー 20 極（三尖弁輪）', () => {
+describe('ヘイロー 20 極（三尖弁輪）', () => {
   const afl = () => { const e = new SimulationEngine(loadParametricSync('aflRemodeled')); aflCtiScenario.setupSubstrate(e); return e; };
 
   it('AFL の症例では三尖弁輪に沿って置かれ、ほぼすべての電極が弁輪（遠位は CTI の側壁側）に接触する。ほかの症例では置かれない', () => {
@@ -50,12 +50,12 @@ describe('ハロー 20 極（三尖弁輪）', () => {
   }, 300_000);
 });
 
-describe('環状カテーテルからの刺激（exit block の確認）', () => {
+describe('Lasso カテーテルからの刺激（exit block の確認）', () => {
   const af = () => { const e = new SimulationEngine(loadParametricSync('afRemodeled')); afScenario.setupSubstrate(e); e.foci.length = 0; e.sinusEnabled = false; return e; };
   const inPv = (e: SimulationEngine) => {
     const pv = e.model.anatomy.la.pvs.find((p) => p.name === 'LSPV')!;
     const f = pv.frame;
-    // PV の中（口から 6 mm 奥）に、環状カテーテルを PV の太さに合わせて置く
+    // PV の中（口から 6 mm 奥）に、 Lasso カテーテルを PV の太さに合わせて置く
     const c = { x: pv.ostium.x + f.axis.x * 6, y: pv.ostium.y + f.axis.y * 6, z: pv.ostium.z + f.axis.z * 6 };
     e.setPlacement('circ', { kind: 'free', point: c, heightMm: 1, rotationDeg: 0, diameterMm: 15 });
   };

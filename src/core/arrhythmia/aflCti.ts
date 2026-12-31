@@ -116,7 +116,7 @@ export const aflCtiScenario: ArrhythmiaScenario = {
   setupSubstrate(engine) {
     applyAflSubstrate(engine);
     engine.ca.setBridges(aflBridges(engine));
-    // ハロー 20 極を三尖弁輪の側壁に置く（CS と合わせて旋回方向を読む）
+    // ヘイロー 20 極を三尖弁輪の側壁に置く（CS と合わせて旋回方向を読む）
     engine.setPlacement('halo', { kind: 'path', s: engine.paths.halo.defaultS, heightMm: 1 });
   },
   structuralChecks(engine) {
@@ -138,17 +138,17 @@ export const aflCtiScenario: ArrhythmiaScenario = {
 /**
  * AFL の学習ゴール。旋回方向の設問は、誘発された粗動の向き（flutterDirection）で正誤を決めるので、
  * 反時計回り・時計回りのどちらの症例でも同じ判定を使う。手がかりの文だけを向きで変える。
- *  - 反時計回り：ハローは H 19-20 → H 1-2（側壁を下行）→ CTI → CS 口（CS 9-10 → 1-2）
- *  - 時計回り：CS 口（CS 9-10 → 1-2）→ CTI → ハローは H 1-2 → H 19-20（側壁を上行）
- * CS は両方とも近位 → 遠位なので、ハローの向きと、ハローと CS のどちらが先かで見分ける。
+ *  - 反時計回り：ヘイローは H 19-20 → H 1-2（側壁を下行）→ CTI → CS 口（CS 9-10 → 1-2）
+ *  - 時計回り：CS 口（CS 9-10 → 1-2）→ CTI → ヘイローは H 1-2 → H 19-20（側壁を上行）
+ * CS は両方とも近位 → 遠位なので、ヘイローの向きと、ヘイローと CS のどちらが先かで見分ける。
  */
 function aflGoals(direction: 'ccw' | 'cw'): LearningGoal[] {
   const directionHint = direction === 'ccw'
-    ? '粗動を誘発し、ハロー（H 19-20 → H 1-2 か、その逆か）と、CS 口（CS 9-10）がハローの遠位の後か前かを見て旋回方向を選ぶ'
-    : '粗動を誘発し、ハローの向き（H 1-2 → H 19-20 か、その逆か）と、CS 口（CS 9-10）がハローの遠位の前か後かを見て旋回方向を選ぶ。CS はどちらの向きでも近位 → 遠位';
+    ? '粗動を誘発し、ヘイロー（H 19-20 → H 1-2 か、その逆か）と、CS 口（CS 9-10）がヘイローの遠位の後か前かを見て旋回方向を選ぶ'
+    : '粗動を誘発し、ヘイローの向き（H 1-2 → H 19-20 か、その逆か）と、CS 口（CS 9-10）がヘイローの遠位の前か後かを見て旋回方向を選ぶ。CS はどちらの向きでも近位 → 遠位';
   return [
     {
-      id: 'direction', label: 'CS 近位→遠位の活性化順序とハロー電極で旋回方向を答える',
+      id: 'direction', label: 'CS 近位→遠位の活性化順序とヘイロー電極で旋回方向を答える',
       hint: directionHint,
       achieved: ({ events }) => events.some((e) => e.kind === 'answer' && e.question === 'afl-direction' && e.correct),
     },
@@ -158,8 +158,8 @@ function aflGoals(direction: 'ccw' | 'cw'): LearningGoal[] {
       achieved: ({ engine }) => ctiLineDone(engine),
     },
     {
-      id: 'bidirectional', label: 'CS 口と低位外側 RA（またはハロー遠位）からの刺激で両方向性ブロックを確認する',
-      hint: '線の完成後に、CS 口から刺激してハローが近位 → 遠位に下行すること、側壁から刺激して CS が近位から遅れて興奮することを見る',
+      id: 'bidirectional', label: 'CS 口と低位外側 RA（またはヘイロー遠位）からの刺激で両方向性ブロックを確認する',
+      hint: '線の完成後に、CS 口から刺激してヘイローが近位 → 遠位に下行すること、側壁から刺激して CS が近位から遅れて興奮することを見る',
       // 両側からの刺激の結果が「誘発」でないこと（粗動が再び始まったら、線を越える伝導が残っている。QA で見つかった判定の抜け）
       achieved: (ctx) => ctiLineDone(ctx.engine)
         && protocolsAfterLastLesion(ctx, ['CS_OS', 'CS_PROX']).some((e) => e.status !== 'induced')

@@ -5,7 +5,7 @@ import { clearAcquisition, getAcquisition, useEngine } from '../state/engine';
 /**
  * ジオメトリー（§9）：プリセット／収集モード（FAM 風）。
  * 実機の流れに合わせる：「新しいマップを作る（収集を始める）」→ カテーテルが壁に触れた所が形になる → 収集の ON／OFF → 消去。
- * 収集モードでは、ABL・環状・多極カテーテルが壁の近くを通った部分だけが形として現れる（未収集は穴）。
+ * 収集モードでは、ABL・Lasso・多極カテーテルが壁の近くを通った部分だけが形として現れる（未収集は穴）。
  */
 export function GeometryControls() {
   const theme = SYSTEMS[useSim((s) => s.system)];
@@ -35,7 +35,7 @@ export function GeometryControls() {
         {paused ? `■ ${term}：収集を止めています` : `● ${term}：収集中`}
       </p>
       <p className="note">
-        ABL・環状・多極カテーテルを選び、3D 上でドラッグして心房の壁をなぞると、触れた所が形になります（未収集の場所は穴）。
+        ABL・Lasso・多極カテーテルを選び、3D 上でドラッグして心房の壁をなぞると、触れた所が形になります（未収集の場所は穴）。
         電気生理の計算は真の解剖で行うので、形が粗くても伝導・電位は正しく出ます。
       </p>
       <p className="coverage">

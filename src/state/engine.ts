@@ -120,7 +120,7 @@ export function getPoints(engine: SimulationEngine): PointCollection {
   return p;
 }
 
-/** マッピングに使えるカテーテル（環状・多極・ABL）のうち、置かれていてテーマで使えるもの */
+/** マッピングに使えるカテーテル（Lasso・多極・ABL）のうち、置かれていてテーマで使えるもの */
 export function mappingCatheters(engine: SimulationEngine, theme: SystemTheme): CatheterSpec[] {
   return engine.specs.filter((s) => s.catheter.placed && catheterAvailable(s, theme)
     && (catheterGroup(s.catheter.kind) === 'map' || s.catheter.kind === 'ablation_tip'));

@@ -7,7 +7,7 @@ import { AP_SITES } from '../core/arrhythmia/wpw';
 
 /**
  * この症例の学習ゴール（§11）：達成した項目に ✓ を付け、次の項目には手がかりを出す。
- * AFL の「旋回方向」は、ハローと CS の興奮順序を見て答える設問にする。
+ * AFL の「旋回方向」は、ヘイローと CS の興奮順序を見て答える設問にする。
  * WPW で部位を伏せたときは、体表 ECG のデルタ波から副伝導路の部位を答える設問を出す。
  * この症例の設定で扱わないゴール（applies が false）は出さない。
  */
@@ -26,7 +26,7 @@ export function GoalList() {
   const answer = (v: 'ccw' | 'cw') => {
     const r = answerFlutterDirection(engine, arrhythmia, v);
     setFeedback(r === null ? '粗動と判定されてから答えてください（刺激をやめて 5 秒ほど続くと「頻拍」と判定されます）'
-      : r ? '正解です' : '違います。ハローの H 19-20 と H 1-2 のどちらが先か、CS の近位と遠位のどちらが先かを見直しましょう');
+      : r ? '正解です' : '違います。ヘイローの H 19-20 と H 1-2 のどちらが先か、CS の近位と遠位のどちらが先かを見直しましょう');
   };
   const answerSite = (v: ApSite) => {
     const r = answerApSite(engine, arrhythmia, v);

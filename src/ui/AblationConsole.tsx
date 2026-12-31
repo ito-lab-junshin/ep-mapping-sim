@@ -29,6 +29,8 @@ export function AblationConsole() {
   const setEnergy = useSim((s) => s.setEnergy);
   const engine = useEngine();
   const ctl = engine.ablation;
+  const ablationSound = useSim((s) => s.ablationSound);
+  const setAblationSound = useSim((s) => s.setAblationSound);
   const energies = SCENARIOS[arrhythmia].energies;
   const energy: EnergyId = energies.includes(selected) ? selected : 'rf';
   const [, force] = useState(0);
@@ -77,6 +79,7 @@ export function AblationConsole() {
         </select>
       </label>
       {energies.length === 1 && <p className="note">この症例は RF のみ（クライオバルーン・PFA は AF の PV 隔離で使います）。</p>}
+      <label className="check"><input type="checkbox" checked={ablationSound} onChange={(e) => setAblationSound(e.target.checked)} /> 通電音（通電中に 1 秒ごとの音）</label>
 
       {energy !== 'pfa' && (<Adv title="通電の時計">
         <label>通電の時計

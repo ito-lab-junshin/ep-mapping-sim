@@ -29,15 +29,14 @@ export function TargetMarkers({ engine, theme }: { engine: SimulationEngine; the
   }, [points, engine]);
   // 控えめに：小さく・半透明・少し白を混ぜた色（目立ちすぎると地図より目印を見てしまう。先生の指摘）
   const todo = useMemo(() => new THREE.Color(theme.colors.accent).lerp(new THREE.Color('#ffffff'), 0.35), [theme]);
-  const done = useMemo(() => new THREE.Color(theme.colors.lesion).multiplyScalar(0.5), [theme]);
   if (!points.length) return null;
   return (
     <group>
-      {points.map((p, i) => (
-        <mesh key={i} position={[p.x, p.y, p.z]} raycast={() => null} renderOrder={covered[i] ? 2 : 3}>
-          <sphereGeometry args={[covered[i] ? 0.45 : 0.6, 10, 10]} />
+      {points.map((p, i) => covered[i] ? null : (
+        <mesh key={i} position={[p.x, p.y, p.z]} raycast={() => null} renderOrder={3}>
+          <sphereGeometry args={[0.45, 10, 10]} />
           {/* 残っている点は壁を透かして見せる（裏側の点が「どこにあるか分からない」とならないように。教育用の補助） */}
-          <meshBasicMaterial color={covered[i] ? done : todo} transparent opacity={covered[i] ? 0.35 : 0.55} depthWrite={false} depthTest={!!covered[i]} />
+          <meshBasicMaterial color={todo} transparent opacity={0.38} depthWrite={false} depthTest={false} />
         </mesh>
       ))}
     </group>

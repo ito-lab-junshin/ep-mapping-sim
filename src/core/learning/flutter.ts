@@ -1,11 +1,11 @@
 import type { SimulationEngine } from '../sim/SimulationEngine';
 
 /**
- * ハロー 20 極の興奮順序から、三尖弁輪を回る旋回の向きを読む（左前斜位で見た向き）。
+ * ヘイロー 20 極の興奮順序から、三尖弁輪を回る旋回の向きを読む（左前斜位で見た向き）。
  *  - 反時計回り（通常型）：側壁を下行する → 近位（H 19-20）から遠位（H 1-2）へ
  *  - 時計回り：側壁を上行する → 遠位から近位へ
  * 各電極の最後の興奮時刻を周期で割った位相に並べ、いちばん大きな隙間の後から順序を読む。
- * ハローが置かれていない、頻拍でない、または順序がはっきりしないときは null。
+ * ヘイローが置かれていない、頻拍でない、または順序がはっきりしないときは null。
  */
 export function flutterDirection(engine: SimulationEngine): 'ccw' | 'cw' | null {
   const h = engine.catheter('halo');

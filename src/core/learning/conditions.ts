@@ -19,7 +19,7 @@ export function protocolsAfterLastLesion(ctx: GoalContext, sites?: PacingSite[])
   return n > 0 ? protocolEvents(ctx, sites).filter((e) => e.lesionCount === n) : [];
 }
 
-/** 環状カテーテルが入っている PV：接触している電極の過半数が、ひとつの PV のスリーブか口にある */
+/** Lasso カテーテルが入っている PV：接触している電極の過半数が、ひとつの PV のスリーブか口にある */
 export function circularPv(engine: SimulationEngine): PvName | null {
   const c = engine.catheter('circ');
   if (!c?.placed) return null;

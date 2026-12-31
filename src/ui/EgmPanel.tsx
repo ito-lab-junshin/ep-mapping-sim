@@ -22,7 +22,7 @@ interface Snapshot { endTime: number; data: Float32Array[] }
 
 /**
  * 心内心電図パネル。
- * 1 枚の Canvas 2D に、体表 ECG → HRA → HIS → CS 9-10…1-2 → 環状／多極 → ABL d/p → RV の順でスクロール描画する。
+ * 1 枚の Canvas 2D に、体表 ECG → HRA → HIS → CS 9-10…1-2 → Lasso／多極 → ABL d/p → RV の順でスクロール描画する。
  * 置かれていないカテーテルと、テーマで使えないカテーテルのチャンネルは表示しない。
  * 描画は requestAnimationFrame でエンジンのリングバッファを直接読み、React の再描画は起こさない。
  * フリーズ中（シミュレーションは継続）にクリックで 2 点キャリパーを置き、間隔 ms を測る。

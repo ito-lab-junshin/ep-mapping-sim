@@ -72,7 +72,7 @@ describe('チュートリアル：PVI（RF）', () => {
     expect(step()).toBe('all-pvs');
     for (const p of PV_NAMES.filter((x) => x !== 'LSPV')) ring(p);
     expect(step()).toBe('entrance');
-    // 環状カテーテルは LSPV にあるので LSPV だけチェックが付く。残りの PV に 1 本ずつ入れる
+    // Lasso カテーテルは LSPV にあるので LSPV だけチェックが付く。残りの PV に 1 本ずつ入れる
     const entrance = PVI_TUTORIAL.steps[i];
     expect(entrance.items!(ctx()).filter((x) => x.done).map((x) => x.label)).toEqual(['LSPV']);
     for (const name of PV_NAMES.filter((x) => x !== 'LSPV')) {

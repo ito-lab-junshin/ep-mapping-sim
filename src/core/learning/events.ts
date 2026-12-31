@@ -6,7 +6,7 @@ import { isolatedPvs } from '../arrhythmia/pv';
 
 /**
  * 終わった刺激プロトコルを学習の出来事にする。
- * lesionCountAtStart：プロトコルを始めたときの病変の数、contact / circPv：始めたときの電極の接触と環状カテーテルの PV
+ * lesionCountAtStart：プロトコルを始めたときの病変の数、contact / circPv：始めたときの電極の接触と Lasso カテーテルの PV
  */
 export function protocolEvent(
   engine: SimulationEngine, session: ProtocolSession, lesionCountAtStart: number,

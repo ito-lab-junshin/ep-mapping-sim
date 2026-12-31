@@ -50,7 +50,7 @@ describe('副伝導路の部位：付着部と選択肢', () => {
     expect(d(as, his)).toBeLessThan(ABLATION.hisWarningMm);
   });
 
-  it('ハロー 20 極：右側・中隔と部位を伏せたときは三尖弁輪に置き、左側自由壁では置かない', () => {
+  it('ヘイロー 20 極：右側・中隔と部位を伏せたときは三尖弁輪に置き、左側自由壁では置かない', () => {
     expect(make('leftFreeWall').catheter('halo')!.placed).toBe(false);
     for (const s of ['rightFreeWall', 'posteroseptal', 'anteroseptal'] as const) expect(make(s).catheter('halo')!.placed).toBe(true);
     const h = new SimulationEngine(loadParametricSync('normal'));

@@ -99,7 +99,7 @@ describe('AF-2：SVC の心筋スリーブとトリガー', () => {
     expect(Math.min(...ring.map((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)))).toBeGreaterThan(ABLATION.sinusNodeWarningMm);
   }, 120_000);
 
-  it('学習ゴール：SVC のゴールは pvSvc だけ。環状カテーテルを SVC に置くと SVC 電位を記録できる', () => {
+  it('学習ゴール：SVC のゴールは pvSvc だけ。Lasso カテーテルを SVC に置くと SVC 電位を記録できる', () => {
     const t = new GoalTracker(afScenario.goals);
     const e0 = make('pv');
     t.update(e0);

@@ -125,8 +125,8 @@ export const afScenario: ArrhythmiaScenario = {
   gapHints: (engine) => (hasSvcTrigger(engine) ? [...pvGapHints(engine), svcGapHint(engine)] : pvGapHints(engine)),
   goals: [
     {
-      id: 'pv-potential', label: '環状カテーテルで PV 電位を記録する',
-      hint: '環状カテーテルを PV の中（口から少し奥）に置き、3 極以上を壁に接触させる',
+      id: 'pv-potential', label: 'Lasso カテーテルで PV 電位を記録する',
+      hint: 'Lasso カテーテルを PV の中（口から少し奥）に置き、3 極以上を壁に接触させる',
       achieved: ({ engine }) => {
         const pv = circularPv(engine);
         if (!pv) return false;
@@ -141,9 +141,9 @@ export const afScenario: ArrhythmiaScenario = {
       progress: ({ engine }) => `${isolatedPvs(engine).length}/${PV_NAMES.length} 本`,
     },
     {
-      id: 'entrance', label: '4 本すべての PV に環状カテーテルを置き、PV 電位の消失または解離（entrance block）を確認する',
-      hint: '隔離した PV に環状カテーテルを置く。トリガーのある PV（LSPV・RSPV）では、LA と無関係なリズムで PV 電位が出続ける（解離）',
-      // 環状カテーテルが入っている PV が隔離されていれば、その PV を確認済みにする（1 本ずつ）
+      id: 'entrance', label: '4 本すべての PV に Lasso カテーテルを置き、PV 電位の消失または解離（entrance block）を確認する',
+      hint: '隔離した PV に Lasso カテーテルを置く。トリガーのある PV（LSPV・RSPV）では、LA と無関係なリズムで PV 電位が出続ける（解離）',
+      // Lasso カテーテルが入っている PV が隔離されていれば、その PV を確認済みにする（1 本ずつ）
       items: ({ engine }) => {
         const pv = circularPv(engine);
         const iso = pv ? isolatedPvs(engine).includes(pv) : false;
@@ -151,9 +151,9 @@ export const afScenario: ArrhythmiaScenario = {
       },
     },
     {
-      id: 'exit-block', label: '隔離後に PV 内ペーシング（環状カテーテル）で exit block を確認する',
-      hint: '隔離した PV に環状カテーテルを置き、刺激部位「環状（1-2）」で刺激する。PV 内は捕捉されるが LA には伝わらない',
-      // 刺激したときに、環状カテーテルが接触していた PV がすでに隔離されていたこと
+      id: 'exit-block', label: '隔離後に PV 内ペーシング（ Lasso カテーテル）で exit block を確認する',
+      hint: '隔離した PV に Lasso カテーテルを置き、刺激部位「 Lasso（1-2）」で刺激する。PV 内は捕捉されるが LA には伝わらない',
+      // 刺激したときに、 Lasso カテーテルが接触していた PV がすでに隔離されていたこと
       achieved: ({ events }) => events.some((e) => e.kind === 'protocol' && e.site === 'CIRC' && e.contact && e.circPvIsolated),
     },
     // ── AF の型 persistent（AF-3：持続性 AF）だけのゴール ──
@@ -178,8 +178,8 @@ export const afScenario: ArrhythmiaScenario = {
     },
     // ── AF の型 pvSvc（AF-2：非 PV トリガー）だけのゴール ──
     {
-      id: 'svc-potential', label: 'PVI の後も続く AF で、環状カテーテルを SVC に置き、SVC 電位（速く不規則な興奮）を記録する',
-      hint: '4 本の PV を隔離しても AF が止まらなければ、PV 以外のトリガーを探す。環状カテーテルを SVC の中（SVC–RA 接合部より上）に置き、3 極以上を壁に接触させる',
+      id: 'svc-potential', label: 'PVI の後も続く AF で、 Lasso カテーテルを SVC に置き、SVC 電位（速く不規則な興奮）を記録する',
+      hint: '4 本の PV を隔離しても AF が止まらなければ、PV 以外のトリガーを探す。 Lasso カテーテルを SVC の中（SVC–RA 接合部より上）に置き、3 極以上を壁に接触させる',
       applies: svcGoal,
       achieved: ({ engine }) => {
         if (isolatedPvs(engine).length !== PV_NAMES.length) return false;
@@ -215,7 +215,7 @@ function svcExitBlock(engine: SimulationEngine): boolean {
   return !raBody(c).some((v) => c.ca.tissue.lastActivation[v] >= 0);
 }
 
-/** 環状カテーテルの電極のうち、SVC のスリーブに接触している頂点 */
+/** Lasso カテーテルの電極のうち、SVC のスリーブに接触している頂点 */
 export function circularSvcContacts(engine: SimulationEngine): number[] {
   const c = engine.catheter('circ');
   if (!c?.placed) return [];

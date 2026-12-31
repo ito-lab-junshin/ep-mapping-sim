@@ -9,7 +9,7 @@ import { pointAt, type GuidedPath } from './guidedPaths';
 /**
  * カテーテル配置（docs/DESIGN.md §10）。
  *  - path：CS・His・HRA は経路に沿って動かす（s = 経路上の位置 mm）
- *  - free：ABL・環状・多極は表面上の任意の点に置く（raycast で得た点）
+ *  - free：ABL・Lasso・多極は表面上の任意の点に置く（raycast で得た点）
  * heightMm は「押し込み」の逆（大きいほど壁から離れる）。接触判定は実際の電極−表面距離で行う。
  */
 export type Placement =
@@ -68,7 +68,7 @@ function tangentFrame(n: Vec3, rotationDeg: number): [Vec3, Vec3] {
   return [t, cross(n, t)];
 }
 
-/** 自由配置（ABL・環状・多極） */
+/** 自由配置（ABL・Lasso・多極） */
 export function placeFree(
   q: MeshQuery, model: BiatrialModel, kind: CatheterKind,
   p: { point: Vec3; heightMm: number; rotationDeg: number; diameterMm?: number },

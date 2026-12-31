@@ -79,7 +79,7 @@ test('チュートリアル：PVI（RF）', async ({ page }) => {
   await page.getByRole('button', { name: /新しいマップを作る/ }).click();
   await expectStep(page, 'LA の形を作る');
   await page.evaluate((x) => (window as any).__ep.sweepLa(x), SWEEP_EVERY);
-  await expectStep(page, '環状カテーテルで PV 電位を見る');
+  await expectStep(page, 'Lasso カテーテルで PV 電位を見る');
   await page.evaluate(() => (window as any).__ep.place('circ', { pv: 'LSPV' }, { diameterMm: 15 }));
   await advance(page, 1500);
   await expectStep(page, '（任意）ボルテージマップを作る');
@@ -113,7 +113,7 @@ test('チュートリアル：PVI（RF）', async ({ page }) => {
   expectNoErrors(o);
 });
 
-/** 4 本の PV に環状カテーテルを 1 本ずつ入れて entrance block を確かめる → 環状からの刺激で exit block */
+/** 4 本の PV に Lasso カテーテルを 1 本ずつ入れて entrance block を確かめる → 環状からの刺激で exit block */
 async function entranceAndExit(page: Page) {
   await expectStep(page, '4 本の PV で entrance block を確かめる');
   for (const pv of ['LSPV', 'LIPV', 'RSPV', 'RIPV']) {
@@ -149,7 +149,7 @@ for (const [name, energy, label] of [['PVI（クライオバルーン）', 'cryo
     await select(page, 'エネルギー').selectOption(energy);
     if (energy === 'cryo') await select(page, '通電の時計').selectOption('10');
     // 形の収集の手順はなく、既定の形のまま PV 電位へ
-    await expectStep(page, '環状カテーテルで PV 電位を見る');
+    await expectStep(page, 'Lasso カテーテルで PV 電位を見る');
     await page.evaluate(() => (window as any).__ep.place('circ', { pv: 'LSPV' }, { diameterMm: 15 }));
     await advance(page, 1500);
     await expectStep(page, label);

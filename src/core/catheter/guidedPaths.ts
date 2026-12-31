@@ -147,7 +147,7 @@ export function buildGuidedPaths(model: BiatrialModel, q: MeshQuery): Record<Gui
   const hraPts = surfaceWalk(q, sn, v3(-0.6, -1, 0.2), 40);
   const hra = polyline('hra', hraPts, true, 16, -1);
 
-  // ── ハロー：三尖弁輪の縁を、CTI の弁輪側から側壁を回って前上方へ（中隔・CS 口から離れる向き）
+  // ── ヘイロー：三尖弁輪の縁を、CTI の弁輪側から側壁を回って前上方へ（中隔・CS 口から離れる向き）
   const ctiIdx = (() => {
     let bi = 0, bd = Infinity;
     tvRim.forEach((r, i) => { const d = dist(q.position(r.v), anatomy.anchors.ctiTv.point); if (d < bd) { bd = d; bi = i; } });

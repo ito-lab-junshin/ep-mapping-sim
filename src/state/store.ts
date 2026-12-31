@@ -73,6 +73,8 @@ interface SimState {
   targetHint: boolean;
   /** 収集モードの一時停止（実機の FAM の収集の ON／OFF に相当） */
   acquirePaused: boolean;
+  /** 通電中の音（既定オン） */
+  ablationSound: boolean;
   /** 視点のプリセットの要求（押すたびに n が増える） */
   viewPreset: { name: ViewPresetName; n: number } | null;
   /** 拡大縮小の要求（倍率。押すたびに n が増える） */
@@ -138,6 +140,7 @@ interface SimState {
   setGuideSound: (v: boolean) => void;
   setTargetHint: (v: boolean) => void;
   setAcquirePaused: (v: boolean) => void;
+  setAblationSound: (v: boolean) => void;
   setProtocol: (p: ProtocolConfig | null) => void;
   bumpProtocol: () => void;
   setCureChecks: (c: CureCheck[] | null) => void;
@@ -181,6 +184,7 @@ export const useSim = create<SimState>((set) => ({
   guideSound: true,
   targetHint: true,
   acquirePaused: false,
+  ablationSound: true,
   viewPreset: null,
   viewZoom: null,
   viewFit: null,
@@ -236,6 +240,7 @@ export const useSim = create<SimState>((set) => ({
   setGuideSound: (guideSound) => set({ guideSound }),
   setTargetHint: (targetHint) => set({ targetHint }),
   setAcquirePaused: (acquirePaused) => set({ acquirePaused }),
+  setAblationSound: (ablationSound) => set({ ablationSound }),
   bumpGoals: () => set((s) => ({ goalVersion: s.goalVersion + 1 })),
   bumpGeometry: () => set((s) => ({ geometryVersion: s.geometryVersion + 1 })),
   bumpMap: (message) => set((s) => ({ mapVersion: s.mapVersion + 1, acquireMessage: message ?? s.acquireMessage })),
