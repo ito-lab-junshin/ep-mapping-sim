@@ -13,7 +13,7 @@ export function ClassicLayout() {
   return (
     <div className="layout">
       <ControlPanel />
-      <main className="view"><Scene /></main>
+      <main className="view" data-spot="view.3d"><Scene /></main>
       <EgmPanel />
     </div>
   );

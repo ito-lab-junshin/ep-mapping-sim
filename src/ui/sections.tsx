@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { setAnatomySource } from '../state/engine';
 import { REAL_AFL_RA, REAL_ANATOMY, REAL_PERSISTENT_LA, REAL_SVC_EXTENSION } from '../core/geometry/realAnatomy';
 import { SYSTEMS } from '../systems';
@@ -49,7 +50,7 @@ export function CaseSelect() {
   return (
     <>
       <label data-tutorial="scenario">不整脈
-        <select value={arrhythmia} onChange={(e) => setArrhythmia(e.target.value as ArrhythmiaId)}>
+        <select data-spot="scenario.select" value={arrhythmia} onChange={(e) => setArrhythmia(e.target.value as ArrhythmiaId)}>
           {Object.values(SCENARIOS).map((sc) => <option key={sc.id} value={sc.id}>{sc.label}</option>)}
         </select>
       </label>
@@ -99,6 +100,25 @@ export function DisplaySettings() {
         </select>
       </label>
     </>
+  );
+}
+
+/**
+ * 詳しい設定の折りたたみ（ガイド付き練習）：チュートリアル中でガイドがオンのときは畳んで、いま使う操作だけを見せる。
+ * それ以外では開いたまま（従来どおり）。
+ */
+export function Adv(props: { title?: string; children: React.ReactNode }) {
+  const guided = useSim((s) => s.guided);
+  const active = useSim((s) => s.tutorialStep) !== null;
+  const collapsed = guided && active;
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => { setOpen(null); }, [collapsed]);
+  const isOpen = open ?? !collapsed;
+  return (
+    <details className="adv" open={isOpen} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>{props.title ?? '詳しい設定'}</summary>
+      {props.children}
+    </details>
   );
 }
 

@@ -131,7 +131,7 @@ export function EnsiteLayout() {
 
       <main className="ensite-center">
         <div className={twoViews ? 'ensite-views two' : 'ensite-views'}>
-          <div className="ensite-view view">
+          <div className="ensite-view view" data-spot="view.3d">
             <Scene background={MAP_BG} />
             <Torso /><Corners />
             <span className="ensite-viewlabel">View 1</span>

@@ -39,7 +39,7 @@ export function EntrainmentPanel() {
       <p className="note">頻拍中に、右室から頻拍周期より少し短い周期で {ENTRAINMENT_DEFAULTS.beats} 拍刺激し、止めた後の反応を測ります。頻拍を誘発してから行います。</p>
       <Slider label="頻拍周期との差" value={offset} min={10} max={60} step={10} unit="ms" onChange={setOffset} />
       <button style={{ borderColor: theme.colors.accent }} disabled={rhythm !== 'tachycardia' || running || protocolRunning}
-        onClick={() => { startEntrainment(engine, offset); setFeedback(null); }}>エントレインメントを行う</button>
+        data-spot="stim.entrain" onClick={() => { startEntrainment(engine, offset); setFeedback(null); }}>エントレインメントを行う</button>
       {rhythm !== 'tachycardia' && !running && <p className="note">頻拍中にだけ行えます。</p>}
       {running && <p className="note map-message">{mine!.pacing ? `刺激中（刺激周期 ${mine!.pclMs} ms）…` : '頻拍を観察中（頻拍中の VA を測っています）…'}</p>}
       {r && (

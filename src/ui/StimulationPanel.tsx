@@ -5,6 +5,7 @@ import { SCENARIOS, scenarioInduction } from '../core/arrhythmia';
 import { defaultProtocol, type ProtocolConfig, type ProtocolKind } from '../core/pacing/ProtocolSession';
 import { PACING_SITE_LABEL, type PacingSite } from '../core/sim/SimulationEngine';
 import { Slider } from './CatheterTray';
+import { Adv } from './sections';
 import { ParaHisianPanel } from './ParaHisianPanel';
 import { EntrainmentPanel } from './EntrainmentPanel';
 
@@ -43,17 +44,18 @@ export function StimulationPanel() {
           : <p className="note">推奨：{rec.kind === 'burst' ? 'バースト' : '期外刺激'}（{PACING_SITE_LABEL[rec.site]}）</p>}
       <div className="row">
         <label>方法
-          <select value={cfg.kind} onChange={(e) => set({ kind: e.target.value as ProtocolKind })} disabled={running}>
+          <select data-spot="stim.kind" value={cfg.kind} onChange={(e) => set({ kind: e.target.value as ProtocolKind })} disabled={running}>
             <option value="extrastimulus">期外刺激（S1-S2）</option>
             <option value="burst">バースト（burst）</option>
           </select>
         </label>
         <label>部位
-          <select value={cfg.site} onChange={(e) => set({ site: e.target.value as PacingSite })} disabled={running}>
+          <select data-spot="stim.site" value={cfg.site} onChange={(e) => set({ site: e.target.value as PacingSite })} disabled={running}>
             {(Object.keys(PACING_SITE_LABEL) as PacingSite[]).map((k) => <option key={k} value={k}>{PACING_SITE_LABEL[k]}</option>)}
           </select>
         </label>
       </div>
+      <Adv title={cfg.kind === 'extrastimulus' ? '刺激の設定（S1・S2）' : '刺激の設定（バースト）'}>
       {cfg.kind === 'extrastimulus' ? (
         <>
           <Slider label="S1" value={cfg.s1Ms} min={300} max={1000} step={10} unit="ms" onChange={(v) => set({ s1Ms: v, s2StartMs: Math.min(cfg.s2StartMs, v - 10) })} />
@@ -70,8 +72,9 @@ export function StimulationPanel() {
           <Slider label="各列の拍数" value={cfg.burstBeats} min={4} max={20} step={1} unit="拍" onChange={(v) => set({ burstBeats: v })} />
         </>
       )}
+      </Adv>
       <div className="row">
-        <button style={{ borderColor: theme.colors.accent }} disabled={running} onClick={() => startProtocol(engine, cfg)}>刺激を開始</button>
+        <button data-spot="stim.start" style={{ borderColor: theme.colors.accent }} disabled={running} onClick={() => startProtocol(engine, cfg)}>刺激を開始</button>
         <button disabled={!running} onClick={() => stopProtocol()}>停止</button>
       </div>
       {mine && (

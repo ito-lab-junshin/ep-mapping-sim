@@ -11,7 +11,7 @@ export function CurePanel() {
   return (
     <div className="cure">
       <div className="row">
-        <button style={{ borderColor: theme.colors.accent }} onClick={() => checkCure(engine, arrhythmia)}>根治を判定</button>
+        <button data-spot="cure.check" style={{ borderColor: theme.colors.accent }} onClick={() => checkCure(engine, arrhythmia)}>根治を判定</button>
         <button onClick={() => resetCase(arrhythmia)}>症例をリセット</button>
       </div>
       {checks && (

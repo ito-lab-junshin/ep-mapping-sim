@@ -117,7 +117,7 @@ export function EgmPanel({ compact = false, sweep, hideNote = false, background,
   const measured = calipers.length === 2 ? caliper(calipers[0], calipers[1], sweepSpeed) : null;
 
   return (
-    <section className={compact ? 'egm egm-compact' : 'egm'} style={{ background: background ?? theme.colors.panel, color: theme.colors.text }}>
+    <section className={compact ? 'egm egm-compact' : 'egm'} data-spot="view.egm" style={{ background: background ?? theme.colors.panel, color: theme.colors.text }}>
       {!compact && <div className="egm-toolbar" style={{ borderColor: theme.colors.egmGrid }}>
         <label>スイープ
           <select value={sweepSpeed} onChange={(e) => setSweepSpeed(Number(e.target.value) as SweepSpeed)}>

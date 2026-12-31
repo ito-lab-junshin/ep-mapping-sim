@@ -11,6 +11,7 @@ import type { PfaShape } from '../core/ablation/pfa';
 import type { AblationMetrics } from '../core/ablation/AblationController';
 import type { EnergyId } from '../core/types';
 import { Slider } from './CatheterTray';
+import { Adv } from './sections';
 import { GapHintPanel } from './GapHintPanel';
 
 const fmt = (x: number | undefined, d = 0) => (x === undefined ? '—' : x.toFixed(d));
@@ -71,24 +72,24 @@ export function AblationConsole() {
   return (
     <div className="ablation">
       <label>エネルギー
-        <select value={energy} disabled={active} onChange={(e) => setEnergy(e.target.value as EnergyId)}>
+        <select data-spot="ablation.energy" value={energy} disabled={active} onChange={(e) => setEnergy(e.target.value as EnergyId)}>
           {energies.map((x) => <option key={x} value={x}>{ENERGY_LABEL[x]}</option>)}
         </select>
       </label>
       {energies.length === 1 && <p className="note">この症例は RF のみ（クライオバルーン・PFA は AF の PV 隔離で使います）。</p>}
 
-      {energy !== 'pfa' && (
+      {energy !== 'pfa' && (<Adv title="通電の時計">
         <label>通電の時計
           <select value={ctl.speed} onChange={(e) => update(() => { ctl.speed = Number(e.target.value); })}>
             {ABLATION.clockSpeeds.map((x) => <option key={x} value={x}>{x}×{x === 1 ? '（実時間）' : ''}</option>)}
           </select>
         </label>
-      )}
-      {energy !== 'pfa' && <p className="note">病変の成長だけを倍速で進めます（EGM・伝播は実時間）。通電時間はシミュレーション時間で、計算の重い症例（AF）では実効の倍速が設定より遅くなります。</p>}
+        <p className="note">病変の成長だけを倍速で進めます（EGM・伝播は実時間）。通電時間はシミュレーション時間で、計算の重い症例（AF）では実効の倍速が設定より遅くなります。</p>
+      </Adv>)}
 
       {energy === 'rf' && (
         <>
-          <Slider label="出力" value={ctl.rf.powerW} min={ABLATION.rf.powerRangeW[0]} max={ABLATION.rf.powerRangeW[1]} step={5} unit="W"
+          <Slider spot="ablation.power" label="出力" value={ctl.rf.powerW} min={ABLATION.rf.powerRangeW[0]} max={ABLATION.rf.powerRangeW[1]} step={5} unit="W"
             onChange={(v) => update(() => { ctl.rf.powerW = v; })} />
           <Slider label="通電時間（シミュレーション時間）" value={ctl.rf.durationS} min={5} max={ABLATION.rf.maxDurationS} step={5} unit="s"
             onChange={(v) => update(() => { ctl.rf.durationS = v; })} />
@@ -125,10 +126,10 @@ export function AblationConsole() {
 
       <div className="row">
         {energy === 'pfa'
-          ? <button style={{ borderColor: theme.colors.lesion }} onClick={() => update(() => { ctl.applyPfa(); setError(null); })}>PFA 通電（1 回）</button>
+          ? <button data-spot="ablation.pfa" style={{ borderColor: theme.colors.lesion }} onClick={() => update(() => { ctl.applyPfa(); setError(null); })}>PFA 通電（1 回）</button>
           : active
             ? <button style={{ borderColor: theme.colors.lesion }} onClick={() => update(() => ctl.stop())}>通電停止</button>
-            : <button style={{ borderColor: theme.colors.lesion }} onClick={() => start(energy)}>通電開始</button>}
+            : <button data-spot="ablation.start" style={{ borderColor: theme.colors.lesion }} onClick={() => start(energy)}>通電開始</button>}
         <span className="note">病変タグ {engine.lesions.length} 個</span>
       </div>
       {error && <p className="warn">{error}</p>}
@@ -174,7 +175,7 @@ export function AblationConsole() {
 function PvSelect(props: { value: PvName; disabled?: boolean; onChange: (pv: PvName) => void }) {
   return (
     <label>標的の PV
-      <select value={props.value} disabled={props.disabled} onChange={(e) => props.onChange(e.target.value as PvName)}>
+      <select data-spot="ablation.pv" value={props.value} disabled={props.disabled} onChange={(e) => props.onChange(e.target.value as PvName)}>
         {PV_NAMES.map((pv) => <option key={pv} value={pv}>{pv}</option>)}
       </select>
     </label>
@@ -203,9 +204,9 @@ function ReconnectionPanel() {
         {ctl.avBlockRemainingMs > 0 ? `・房室結節のブロック中（残り ${(ctl.avBlockRemainingMs / 1000).toFixed(0)} 秒）` : ''}</p>
       <div className="row">
         {[10, ABLATION.edema.waitMin, 30].map((m) => (
-          <button key={m} disabled={!!ctl.active} onClick={() => wait(m)}>待機 {m} 分</button>
+          <button key={m} data-spot={m === ABLATION.edema.waitMin ? 'ablation.wait' : undefined} disabled={!!ctl.active} onClick={() => wait(m)}>待機 {m} 分</button>
         ))}
-        <button disabled={!!ctl.active || ctl.adenosineActive} onClick={adenosine}>アデノシン負荷</button>
+        <button data-spot="ablation.adenosine" disabled={!!ctl.active || ctl.adenosineActive} onClick={adenosine}>アデノシン負荷</button>
       </div>
       <p className="note">通電の直後は浮腫で伝導が止まって見えることがあります。待機（伝播は止めて浮腫の回復だけを進める）かアデノシン負荷（{ABLATION.edema.adenosineMs / 1000} 秒間、浮腫の効果を消す）で再伝導を確かめます。アデノシンは房室結節も {AV_NODE.adenosine.blockMs / 1000} 秒ほど止めるので、AVNRT・AVRT は止まり、粗動・AF では心室への伝導が途切れて粗動波・f 波が見えやすくなります（副伝導路は止まりません）。値は教育用の仮定値です。</p>
     </div>

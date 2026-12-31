@@ -179,6 +179,7 @@ const api = {
       laCoveragePct: getAcquisition(e).coveragePct(e.mesh.parts![0].vertexStart, e.mesh.parts![0].vertexCount),
       raCoveragePct: getAcquisition(e).coveragePct(e.mesh.parts![1].vertexStart, e.mesh.parts![1].vertexCount),
       apSite: e.conduction.ap?.site ?? null, afType: e.caseOptions.afType ?? null,
+      showTruth: s.showTruth, guided: s.guided,
     };
   },
 };

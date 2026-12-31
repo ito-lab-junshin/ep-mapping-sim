@@ -2,6 +2,7 @@ import { SYSTEMS } from '../systems';
 import { useSim } from '../state/store';
 import { acquireNow, clearPoints, mappingCatheters, useEngine } from '../state/engine';
 import { Slider } from './CatheterTray';
+import { Adv } from './sections';
 import { MAP_DEFAULTS } from '../core/params';
 import { effectiveWoi } from '../core/mapping/woi';
 import type { LatMethod, MapType } from '../core/types';
@@ -22,7 +23,7 @@ export function MapControls() {
   return (
     <div className="map-controls">
       <label>表示モード
-        <select value={s.mapType} onChange={(e) => s.setMapType(e.target.value as MapType)}>
+        <select data-spot="map.type" value={s.mapType} onChange={(e) => s.setMapType(e.target.value as MapType)}>
           <option value="live">伝播（実時間）</option>
           <option value="lat">{theme.terms.activationMap}</option>
           <option value="voltage">{theme.terms.voltageMap}</option>
@@ -32,7 +33,7 @@ export function MapControls() {
       </label>
 
       <div className="row">
-        <button onClick={() => acquireNow(engine, theme)} style={{ borderColor: theme.colors.accent }} disabled={!cats.length}>
+        <button data-spot="map.acquire" onClick={() => acquireNow(engine, theme)} style={{ borderColor: theme.colors.accent }} disabled={!cats.length}>
           {theme.terms.mapPoint}を取得
         </button>
         <button onClick={() => clearPoints(engine)}>消去</button>
@@ -41,9 +42,10 @@ export function MapControls() {
         {cats.length ? `取得に使うカテーテル：${cats.map((c) => c.catheter.label).join('・')}（接触している電極の組ごとに 1 点）` : '環状・多極・ABL を心房に置くと取得できます。'}
       </p>
       {s.acquireMessage && <p className="note map-message">{s.acquireMessage}</p>}
-      <label className="check"><input type="checkbox" checked={s.autoAcquire} onChange={(e) => s.setAutoAcquire(e.target.checked)} /> 多極カテーテルで 1 拍ごとに自動取得</label>
+      <label className="check" data-spot="map.auto"><input type="checkbox" checked={s.autoAcquire} onChange={(e) => s.setAutoAcquire(e.target.checked)} /> 多極カテーテルで 1 拍ごとに自動取得</label>
       <label className="check"><input type="checkbox" checked={s.showPoints} onChange={(e) => s.setShowPoints(e.target.checked)} /> {theme.terms.mapPoint}を表示</label>
 
+      <Adv>
       <label>基準チャンネル（reference）
         <select value={m.referenceChannel} onChange={(e) => s.setMapSettings({ referenceChannel: e.target.value })}>
           {refOptions.map((id) => <option key={id} value={id}>{id}</option>)}
@@ -75,6 +77,7 @@ export function MapControls() {
         </>
       )}
       {theme.features.omnipolarEgm && <p className="note">グリッド型は隣り合う 3 電極で方向非依存 EGM（omnipolar 風）を使って電位と LAT を取ります。</p>}
+      </Adv>
     </div>
   );
 }

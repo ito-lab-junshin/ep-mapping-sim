@@ -20,7 +20,7 @@ export function GeometryControls() {
   return (
     <div className="geometry">
       <label>ジオメトリー
-        <select value={mode} onChange={(e) => setMode(e.target.value as GeometryMode)}>
+        <select data-spot="geometry.mode" value={mode} onChange={(e) => setMode(e.target.value as GeometryMode)}>
           <option value="preset">プリセットモデル</option>
           <option value="acquire">{theme.terms.geometryAcquire}で収集</option>
         </select>

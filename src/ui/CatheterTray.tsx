@@ -5,9 +5,9 @@ import { CIRCULAR, CONTACT_THRESHOLD_MM } from '../core/params';
 import { catheterGroup, type CatheterSpec } from '../core/catheter/catalog';
 
 /** 数値スライダー（ラベル・現在値・単位つき） */
-export function Slider(props: { label: string; value: number; min: number; max: number; step?: number; unit: string; onChange: (v: number) => void }) {
+export function Slider(props: { label: string; value: number; min: number; max: number; step?: number; unit: string; onChange: (v: number) => void; spot?: string }) {
   return (
-    <label className="slider">
+    <label className="slider" data-spot={props.spot}>
       <span>{props.label}<b>{Number.isInteger(props.step ?? 1) ? Math.round(props.value) : props.value.toFixed((props.step ?? 1) < 0.1 ? 2 : 1)} {props.unit}</b></span>
       <input type="range" min={props.min} max={props.max} step={props.step ?? 1} value={props.value}
         onChange={(e) => props.onChange(Number(e.target.value))} />
@@ -47,7 +47,7 @@ export function CatheterTray() {
           const selectable = spec.mode !== 'synthetic';
           return (
             <li key={c.id}>
-              <button className={active === c.id ? 'active' : ''} disabled={!selectable}
+              <button className={active === c.id ? 'active' : ''} disabled={!selectable} data-spot={`catheter.${c.id === 'ms' || c.id === 'grid' ? 'MULTI' : c.id.toUpperCase()}`}
                 style={active === c.id ? { borderColor: theme.colors.accent } : undefined}
                 onClick={() => setActive(active === c.id ? null : c.id)}>
                 <span className="tray-swatch" style={{ background: theme.colors.egmTrace[catheterGroup(c.kind)] }} />

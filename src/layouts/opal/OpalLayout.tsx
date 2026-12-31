@@ -156,7 +156,7 @@ export function OpalLayout() {
 
       <main className="opal-center">
         <div className={twoViews ? 'opal-views two' : 'opal-views'}>
-          <div className="opal-view view"><Scene background={MAP_BG} />{corner('View 1')}{dial}</div>
+          <div className="opal-view view" data-spot="view.3d"><Scene background={MAP_BG} />{corner('View 1')}{dial}</div>
           {twoViews && <div className="opal-view view"><SecondView background={MAP_BG} initial="PA">{corner('View 2')}</SecondView></div>}
         </div>
         {(active || rf) && (

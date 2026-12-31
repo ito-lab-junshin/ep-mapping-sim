@@ -65,6 +65,10 @@ interface SimState {
   tutorialCoveragePct: number;
   /** 隙間のヒントを表示する（教育用の補助、既定オフ。AF の PV・AFL の CTI の線。通電の欄とチュートリアルで共有） */
   gapHint: boolean;
+  /** ガイド付き練習（チュートリアル中：操作の 1 行・光らせる操作・詳しい設定を畳む・進捗。既定オン） */
+  guided: boolean;
+  /** 手順が済んだときの短い音（既定オン） */
+  guideSound: boolean;
   /** 視点のプリセットの要求（押すたびに n が増える） */
   viewPreset: { name: ViewPresetName; n: number } | null;
   /** 3D ビューの表示モード */
@@ -120,6 +124,8 @@ interface SimState {
   setTutorialId: (id: string) => void;
   confirmTutorialStep: (id: string) => void;
   setTutorialCoveragePct: (v: number) => void;
+  setGuided: (v: boolean) => void;
+  setGuideSound: (v: boolean) => void;
   setProtocol: (p: ProtocolConfig | null) => void;
   bumpProtocol: () => void;
   setCureChecks: (c: CureCheck[] | null) => void;
@@ -159,6 +165,8 @@ export const useSim = create<SimState>((set) => ({
   tutorialConfirmed: [],
   tutorialCoveragePct: TUTORIAL_LA_COVERAGE_PCT,
   gapHint: false,
+  guided: true,
+  guideSound: true,
   viewPreset: null,
   mapType: 'live',
   mapSettings: DEFAULT_MAP_SETTINGS,
@@ -206,6 +214,8 @@ export const useSim = create<SimState>((set) => ({
   setTutorialId: (tutorialId) => set({ tutorialId, tutorialStep: null, tutorialConfirmed: [] }),
   confirmTutorialStep: (id) => set((s) => ({ tutorialConfirmed: [...s.tutorialConfirmed, id] })),
   setTutorialCoveragePct: (tutorialCoveragePct) => set({ tutorialCoveragePct }),
+  setGuided: (guided) => set({ guided }),
+  setGuideSound: (guideSound) => set({ guideSound }),
   bumpGoals: () => set((s) => ({ goalVersion: s.goalVersion + 1 })),
   bumpGeometry: () => set((s) => ({ geometryVersion: s.geometryVersion + 1 })),
   bumpMap: (message) => set((s) => ({ mapVersion: s.mapVersion + 1, acquireMessage: message ?? s.acquireMessage })),

@@ -5,6 +5,8 @@ import { getAcquisition, getGoalTracker, getPoints, useEngine } from '../state/e
 import { TUTORIALS, TUTORIAL_COVERAGE_RANGE_PCT, advanceTutorial, type TutorialContext } from '../core/learning/tutorials';
 import { Slider } from './CatheterTray';
 import { GapHintPanel } from './GapHintPanel';
+import { GuideLine, GuideOverlay, chime, useSpotlight } from './GuideBar';
+import { guideOf } from '../core/learning/guide';
 
 /**
  * チュートリアル（PVI（RF）・通常型 AFL（反時計回り／時計回り）・AVNRT・WPW）。操作パネルの上に今の手順を出し、完了すると自動で次へ進む。
@@ -24,6 +26,11 @@ export function TutorialPanel() {
   const tutorialId = useSim((s) => s.tutorialId);
   const setTutorialId = useSim((s) => s.setTutorialId);
   const confirmStep = useSim((s) => s.confirmTutorialStep);
+  const guided = useSim((s) => s.guided);
+  const setGuided = useSim((s) => s.setGuided);
+  const guideSound = useSim((s) => s.guideSound);
+  const setGuideSound = useSim((s) => s.setGuideSound);
+  const setShowTruth = useSim((s) => s.setShowTruth);
   const T = TUTORIALS.find((t) => t.id === tutorialId) ?? TUTORIALS[0];
 
   // 500 ms ごとに完了を判定して進める（一時停止中も判定する）
@@ -34,7 +41,8 @@ export function TutorialPanel() {
       if (s.tutorialStep === null) return;
       const tracker = getGoalTracker(engine, s.arrhythmia);
       const points = getPoints(engine).points;
-      tracker.update(engine, points);
+      // ここで新しく達成したゴールは、Scene の定期更新では「新しく」ならないので、ゴール一覧を描き直す合図をここで出す
+      if (tracker.update(engine, points).length) s.bumpGoals();
       const acq = getAcquisition(engine);
       const cov = (i: number) => { const p = engine.mesh.parts![i]; return acq.coveragePct(p.vertexStart, p.vertexCount); };
       const ctx: TutorialContext = {
@@ -48,7 +56,10 @@ export function TutorialPanel() {
         },
       };
       const next = advanceTutorial(T, s.tutorialStep, ctx);
-      if (next !== s.tutorialStep) { setPrevDone(T.steps[next - 1]?.title ?? null); setStep(next); setShowHint(false); }
+      if (next !== s.tutorialStep) {
+        setPrevDone(T.steps[next - 1]?.title ?? null); setStep(next); setShowHint(false);
+        if (s.guided && s.guideSound) chime();
+      }
       ctxRef.current = ctx;
       force((x) => x + 1);
     }, 500);
@@ -58,8 +69,16 @@ export function TutorialPanel() {
   // 項目のチェック（PV ごとの entrance block など）の表示用に、直近の判定材料を残す
   const ctxRef = useRef<TutorialContext | null>(null);
 
+  // ガイド付き練習：いま押すべき操作を光らせ、形を作る手順では壁の目安（答え合わせの線）を自動で出す
+  const curStep = step !== null && step < T.steps.length ? T.steps[step] : null;
+  useSpotlight(curStep, guided);
+  useEffect(() => {
+    if (!guided || !curStep) return;
+    if (guideOf(curStep).wallHint) setShowTruth(true);
+  }, [guided, curStep, setShowTruth]);
+
   // 対象の操作欄を強調する
-  const target = step !== null && step < T.steps.length ? T.steps[step].target : null;
+  const target = curStep?.target ?? null;
   useEffect(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>('[data-tutorial]'));
     els.forEach((el) => el.classList.toggle('tutorial-target', el.dataset.tutorial === target));
@@ -80,6 +99,7 @@ export function TutorialPanel() {
         <button style={{ borderColor: theme.colors.accent }} onClick={() => { setStep(0); setShowHint(false); setPrevDone(null); }}>
           チュートリアルを始める
         </button>
+        <label className="check"><input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} /> 操作のガイド（押す所を光らせ、詳しい設定を畳み、進捗を出す）</label>
       </div>
     );
   }
@@ -92,10 +112,12 @@ export function TutorialPanel() {
         <b>チュートリアル：{T.title}</b>
         <span>{done ? '完了' : `${step + 1} / ${T.steps.length}`}</span>
       </div>
+      {guided && <GuideOverlay title={T.title} index={Math.min(step, T.steps.length - 1)} total={T.steps.length} step={cur} ctx={ctxRef.current} justDone={prevDone} />}
       {prevDone && <p className="tutorial-prev">前の手順：{prevDone} ✓</p>}
       {cur ? (
         <>
           <p className="tutorial-title" style={{ color: theme.colors.accent }}>{cur.title}</p>
+          {guided && <GuideLine step={cur} ctx={ctxRef.current} />}
           <p>{cur.instruction}</p>
           {cur.coverage && (
             <Slider label={`${cur.coverage} の被覆率の目安（設定）`} value={coverageTarget} min={TUTORIAL_COVERAGE_RANGE_PCT[0]} max={TUTORIAL_COVERAGE_RANGE_PCT[1]}
@@ -109,7 +131,7 @@ export function TutorialPanel() {
           {cur.gapHint && <GapHintPanel />}
           {showHint && <p className="note">{cur.hint}</p>}
           {cur.confirmLabel && (!cur.ready || (ctxRef.current && cur.ready(ctxRef.current))) && (
-            <button style={{ borderColor: theme.colors.accent }} onClick={() => confirmStep(cur.id)}>{cur.confirmLabel}</button>
+            <button data-spot={cur.id === 'scenario' ? 'scenario.start' : 'confirm'} style={{ borderColor: theme.colors.accent }} onClick={() => confirmStep(cur.id)}>{cur.confirmLabel}</button>
           )}
           <div className="row">
             <button onClick={() => setShowHint(!showHint)}>{showHint ? 'ヒントを隠す' : 'ヒント'}</button>
@@ -119,7 +141,11 @@ export function TutorialPanel() {
       ) : (
         <p>{T.title} のチュートリアルを完了しました。{T.id === 'pvi-rf' ? 'ほかのエネルギー（クライオバルーン・PFA）にも挑戦してください。' : ''}{T.id.startsWith('afl') ? '反対向きの粗動の症例と見比べてください。' : ''}</p>
       )}
-      <button className="tutorial-quit" onClick={() => setStep(null)}>{done ? '閉じる' : 'チュートリアルをやめる'}</button>
+      <div className="row tutorial-foot">
+        <label className="check"><input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} /> ガイド</label>
+        {guided && <label className="check"><input type="checkbox" checked={guideSound} onChange={(e) => setGuideSound(e.target.checked)} /> 音</label>}
+        <button className="tutorial-quit" onClick={() => setStep(null)}>{done ? '閉じる' : 'チュートリアルをやめる'}</button>
+      </div>
     </div>
   );
 }

@@ -59,13 +59,13 @@ export function GoalList() {
               )}
               {g === next && <p className="note">{g.hint}</p>}
               {g === next && g.id === 'direction' && (
-                <div className="row">
+                <div className="row" data-spot="goals.direction">
                   <button onClick={() => answer('ccw')}>反時計回り</button>
                   <button onClick={() => answer('cw')}>時計回り</button>
                 </div>
               )}
               {g === next && g.id === 'ap-site' && (
-                <div className="row">
+                <div className="row" data-spot="goals.site">
                   {AP_SITE_IDS.map((s) => <button key={s} onClick={() => answerSite(s)}>{AP_SITES[s].label}</button>)}
                 </div>
               )}

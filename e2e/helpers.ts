@@ -21,8 +21,30 @@ export async function open(page: Page, query = ''): Promise<Opened> {
   return { errors };
 }
 
-/** ラベル（文字）を含む <label> の中の <select> */
-export const select = (page: Page, label: string) => page.locator('label', { hasText: label }).locator('select').first();
+/**
+ * ラベル（文字）を含む <label> の中の <select>。
+ * ガイド付き練習（チュートリアル中）では「詳しい設定」（details.adv）が畳まれているので、畳まれた中の select は開いてから返す
+ */
+export const select = (page: Page, label: string) => {
+  const loc = page.locator('label', { hasText: label }).locator('select').first();
+  return new Proxy(loc, {
+    get(target, prop, receiver) {
+      const v = Reflect.get(target, prop, receiver);
+      if (prop !== 'selectOption' || typeof v !== 'function') return typeof v === 'function' ? v.bind(target) : v;
+      return async (...args: unknown[]) => {
+        await openAdv(page, label);
+        return (v as (...a: unknown[]) => Promise<unknown>).apply(target, args);
+      };
+    },
+  });
+};
+
+/** ラベルを含む畳まれた「詳しい設定」を開く */
+export async function openAdv(page: Page, label: string) {
+  await page.evaluate((l) => {
+    document.querySelectorAll<HTMLDetailsElement>('details.adv:not([open])').forEach((d) => { if (d.textContent?.includes(l)) d.open = true; });
+  }, label);
+}
 
 /** シミュレーションを早送りする */
 export async function advance(page: Page, ms: number) {

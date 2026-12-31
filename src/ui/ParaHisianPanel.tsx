@@ -32,7 +32,7 @@ export function ParaHisianPanel() {
     <div className="para-hisian">
       <h4>para-Hisian 刺激</h4>
       <p className="note">His 近傍から、高出力（His と心室を捕捉、狭い QRS）と低出力（心室だけを捕捉、広い QRS）で 1 発ずつ刺激し、刺激から心房までの時間（S-A）を比べます。洞調律を止めた症例の複製で計算します。</p>
-      <button style={{ borderColor: theme.colors.accent }} onClick={run}>para-Hisian 刺激を行う</button>
+      <button data-spot="stim.parahis" style={{ borderColor: theme.colors.accent }} onClick={run}>para-Hisian 刺激を行う</button>
       {result && (
         <>
           <table className="stim-table">

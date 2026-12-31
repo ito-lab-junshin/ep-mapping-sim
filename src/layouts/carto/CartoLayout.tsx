@@ -94,7 +94,7 @@ export function CartoLayout() {
       <aside className="carto-left"><RfStrip /></aside>
 
       <main className={twoViews ? 'carto-map two' : 'carto-map'}>
-        <div className="carto-view view"><Scene /></div>
+        <div className="carto-view view" data-spot="view.3d"><Scene /></div>
         {twoViews && <div className="carto-view view"><SecondView background={MAP_BG} initial="LAO" /></div>}
         <MapHud />
         <button className="carto-viewtoggle" onClick={() => setTwoViews((v) => !v)}>{twoViews ? '1 面' : '2 面'}</button>
