@@ -75,6 +75,8 @@ interface SimState {
   viewPreset: { name: ViewPresetName; n: number } | null;
   /** 拡大縮小の要求（倍率。押すたびに n が増える） */
   viewZoom: { factor: number; n: number } | null;
+  /** 「全体」（焦点の心房が収まる距離に）／「元に戻す」（最初の視点）の要求 */
+  viewFit: { kind: 'fit' | 'reset'; n: number } | null;
   /** 3D ビューの表示モード */
   mapType: MapType;
   mapSettings: MapSettings;
@@ -117,6 +119,7 @@ interface SimState {
   setGapHint: (on: boolean) => void;
   requestView: (name: ViewPresetName) => void;
   requestZoom: (factor: number) => void;
+  requestFit: (kind: 'fit' | 'reset') => void;
   setMapType: (t: MapType) => void;
   setMapSettings: (p: Partial<MapSettings>) => void;
   setAutoAcquire: (a: boolean) => void;
@@ -176,6 +179,7 @@ export const useSim = create<SimState>((set) => ({
   targetHint: true,
   viewPreset: null,
   viewZoom: null,
+  viewFit: null,
   mapType: 'live',
   mapSettings: DEFAULT_MAP_SETTINGS,
   autoAcquire: false,
@@ -208,6 +212,7 @@ export const useSim = create<SimState>((set) => ({
   setGapHint: (gapHint) => set({ gapHint }),
   requestView: (name) => set((s) => ({ viewPreset: { name, n: (s.viewPreset?.n ?? 0) + 1 } })),
   requestZoom: (factor) => set((s) => ({ viewZoom: { factor, n: (s.viewZoom?.n ?? 0) + 1 } })),
+  requestFit: (kind) => set((s) => ({ viewFit: { kind, n: (s.viewFit?.n ?? 0) + 1 } })),
   setMapType: (mapType) => set({ mapType }),
   setMapSettings: (p) => set((s) => ({ mapSettings: { ...s.mapSettings, ...p } })),
   setAutoAcquire: (autoAcquire) => set({ autoAcquire }),

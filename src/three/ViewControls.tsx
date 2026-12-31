@@ -12,7 +12,10 @@ const TARGET: [number, number, number] = [2, 0, -2];
  * カテーテルを選んでいても視点は回せる：心房の上のドラッグ・ホイールはカテーテルの操作（ChamberMesh が OrbitControls に届く前に止める）、
  * 背景のドラッグは回転、背景のホイールは拡大縮小、右ドラッグは平行移動。ボタン（＋／−）でも拡大縮小できる
  */
-export function ViewControls({ enabled, fixed }: { enabled: boolean; fixed?: ViewPresetName }) {
+/** 最初のカメラの位置（Scene の Canvas と同じ） */
+export const INITIAL_CAMERA: [number, number, number] = [0, 25, 150];
+
+export function ViewControls({ enabled, fixed, fitTo }: { enabled: boolean; fixed?: ViewPresetName; fitTo?: { center: [number, number, number]; radius: number } }) {
   const ref = useRef<ElementRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera);
   const requested = useSim((s) => s.viewPreset);
@@ -20,6 +23,23 @@ export function ViewControls({ enabled, fixed }: { enabled: boolean; fixed?: Vie
   const fixedPreset = useMemo(() => (fixed ? { name: fixed } : null), [fixed]);
   const preset = fixedPreset ?? requested;
   const zoom = useSim((s) => s.viewZoom);
+  const fit = useSim((s) => s.viewFit);
+  useEffect(() => {
+    const c = ref.current;
+    if (!fit || !c || fixed) return;
+    if (fit.kind === 'reset') {
+      camera.position.set(...INITIAL_CAMERA); c.target.set(...TARGET); camera.up.set(0, 1, 0); camera.lookAt(c.target); c.update(); return;
+    }
+    if (!fitTo) return;
+    // 全体：焦点の心房の外接球が視野に収まる距離に（向きは今のまま）
+    const dir = camera.position.clone().sub(c.target).normalize();
+    const fov = ((camera as { fov?: number }).fov ?? 45) * Math.PI / 180;
+    const d = (fitTo.radius / Math.sin(fov / 2)) * 1.08;
+    c.target.set(...fitTo.center);
+    camera.position.copy(c.target).addScaledVector(dir, d);
+    c.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fit]);
   useEffect(() => {
     const c = ref.current;
     if (!zoom || !c || fixed) return;

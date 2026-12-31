@@ -1,10 +1,10 @@
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ChamberMesh } from './ChamberMesh';
 import { CatheterMarkers } from './CatheterMarkers';
 import { PointMarkers } from './PointMarkers';
 import { AblationDevices } from './AblationDevices';
-import { ViewControls } from './ViewControls';
+import { INITIAL_CAMERA, ViewControls } from './ViewControls';
 import { TargetMarkers } from './TargetMarkers';
 import { GapMarkers } from './GapMarkers';
 import { VIEW_PRESETS, VIEW_PRESET_NAMES, type ViewPresetName } from '../state/viewPresets';
@@ -110,6 +110,18 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
   const theme = SYSTEMS[system];
   const surface = useSim((s) => s.surfaceStyle);
   const engine = useEngine();
+  const setActive = useSim((s) => s.setActiveCatheter);
+  // 「全体」用：焦点の心房の外接球（重心と最遠の頂点）
+  const fitTo = useMemo(() => {
+    const part = engine.mesh.parts?.find((p) => p.chamber === focus) ?? engine.mesh.parts?.[0];
+    const P = engine.mesh.positions, s = part?.vertexStart ?? 0, n = part?.vertexCount ?? P.length / 3;
+    let cx = 0, cy = 0, cz = 0;
+    for (let v = s; v < s + n; v++) { cx += P[3 * v]; cy += P[3 * v + 1]; cz += P[3 * v + 2]; }
+    cx /= n; cy /= n; cz /= n;
+    let r2 = 0;
+    for (let v = s; v < s + n; v++) r2 = Math.max(r2, (P[3 * v] - cx) ** 2 + (P[3 * v + 1] - cy) ** 2 + (P[3 * v + 2] - cz) ** 2);
+    return { center: [cx, cy, cz] as [number, number, number], radius: Math.sqrt(r2) };
+  }, [engine, focus]);
 
   useEffect(() => {
     const up = () => useSim.getState().setDragging(false);
@@ -119,7 +131,7 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
 
   return (
     <>
-      <Canvas camera={{ position: [0, 25, 150], fov: 45 }} style={{ background: background ?? theme.colors.background }}>
+      <Canvas camera={{ position: INITIAL_CAMERA, fov: 45 }} style={{ background: background ?? theme.colors.background }}>
         {!secondary && <EngineClock engine={engine} running={running} />}
         <ambientLight intensity={surface === 'real' ? 0.35 : 0.55} />
         {surface === 'real' && <hemisphereLight args={['#ffffff', '#30343c', 0.55]} />}
@@ -133,21 +145,33 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         {!secondary && <GeometryCollector engine={engine} />}
         <GapMarkers engine={engine} theme={theme} />
         {!secondary && <TargetMarkers engine={engine} theme={theme} />}
-        <ViewControls enabled fixed={secondary} />
+        <ViewControls enabled fixed={secondary} fitTo={fitTo} />
       </Canvas>
       {(secondary || hideOverlays) ? null : <>
       <MapLegend />
+      <div className={active ? 'view-mode active' : 'view-mode'} style={{ borderColor: theme.colors.accent }} data-testid="view-mode">
+        {active ? (
+          <>
+            <span><b>操作中：{engine.spec(active)?.catheter.label ?? active}</b>　心房の上をドラッグで動かす・ホイールで押し込み</span>
+            <button type="button" onClick={() => setActive(null)}>選択を解除（視点の操作に戻る）</button>
+          </>
+        ) : (
+          <span>視点の操作中　— カテーテル欄で選ぶと、そのカテーテルを 3D で動かせます</span>
+        )}
+      </div>
       <div className="view-presets" aria-label="視点">
         {VIEW_PRESET_NAMES.map((n) => (
           <button key={n} title={`視点：${VIEW_PRESETS[n].label}`} onClick={() => useSim.getState().requestView(n)}>{VIEW_PRESETS[n].label}</button>
         ))}
         <button title="拡大" aria-label="拡大" onClick={() => useSim.getState().requestZoom(1.25)}>＋</button>
         <button title="縮小" aria-label="縮小" onClick={() => useSim.getState().requestZoom(0.8)}>−</button>
+        <button title="心房全体が収まる大きさにする" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
+        <button title="最初の視点に戻す" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
       </div>
       <div className="view-hint" style={{ color: theme.colors.text }}>
         {hovered && <div className="view-region">{hovered}</div>}
         <div>{active
-          ? '心房の上でドラッグ：配置・移動　ホイール：押し込み／引き戻し　Shift+ホイール：回転　／　背景でドラッグ：視点の回転　背景でホイール・＋−：拡大縮小'
+          ? 'Shift+ホイール：カテーテルの回転　／　背景でドラッグ：視点の回転　背景でホイール・＋−：拡大縮小'
           : 'ドラッグ：視点の回転　ホイール・＋−：拡大縮小　右ドラッグ：平行移動'}</div>
         <div className="view-orient">前面像（+x = 患者の左）・{engine.model.dimensions.label}</div>
       </div>
