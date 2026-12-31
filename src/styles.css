@@ -195,3 +195,10 @@ details.adv > summary::-webkit-details-marker { display: none; }
 .view-presets { z-index: 6; }
 .view-mode { z-index: 6; }
 .geometry-status { font-weight: 600; font-size: 12px; margin: 0; }
+/* 選択肢（ドロップダウン）：半透明の背景だと開いた一覧が灰色で「選べない」ように見える（先生の指摘）。はっきりした地と文字にする */
+.panel select, .carto-work select, .egm-toolbar select {
+  background-color: #1f242b; color: #f2f4f7; color-scheme: dark; cursor: pointer;
+}
+select option { background: #1f242b; color: #f2f4f7; }
+select option:checked { background: #2f6fd6; color: #fff; }
+select option:disabled { color: #7a8088; }
