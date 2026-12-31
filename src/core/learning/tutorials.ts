@@ -133,10 +133,10 @@ export const PVI_TUTORIAL: Tutorial = {
     pvScenario,
     {
       id: 'geometry-mode', title: '収集モードにする', target: 'geometry',
-      instruction: '「ジオメトリー」を収集モードにします。カテーテルでなぞった部分だけが形として現れ、なぞっていない場所は穴のままです。',
-      hint: '「ジオメトリー」の選択肢で「〜で収集」を選びます。',
+      instruction: 'ジオメトリー（FAM）の欄で「新しいマップを作る」を押して収集を始めます。カテーテルでなぞった部分だけが形として現れ、なぞっていない場所は穴のままです。',
+      hint: 'ジオメトリー（FAM）の欄の「新しいマップを作る」を押します。実機で新しいマップを作って収集を始めるのと同じです。',
       done: (c) => c.ui.geometryMode === 'acquire',
-  guide: { action: '「ジオメトリー」の選択肢で「〜で収集」を選ぶ', spots: ['geometry.mode'] },
+  guide: { action: 'ジオメトリーの欄の「新しいマップを作る（〜で収集を始める）」を押す', spots: ['geometry.mode'] },
     },
     {
       id: 'build-la', title: 'LA の形を作る', target: 'catheters',
@@ -253,10 +253,10 @@ export const PFA_TUTORIAL: Tutorial = {
 /** （任意）収集モードで心房の形を作る手順（AVNRT は RA、WPW の左側自由壁は LA。被覆率の目安は設定の値） */
 const buildOptional = (chamber: 'LA' | 'RA', what: string): TutorialStep => ({
   id: chamber === 'LA' ? 'build-la' : 'build-ra', title: `（任意）収集モードで ${chamber} の形を作る`, target: 'geometry', optional: true, coverage: chamber,
-  instruction: `「ジオメトリー」を収集モードにし、ABL か多極カテーテルで ${chamber} の壁をなぞります。${what}を含めて、目安の被覆率まで集めます。`,
+  instruction: `ジオメトリーの欄で「新しいマップを作る」を押して収集を始め、ABL か多極カテーテルで ${chamber} の壁をなぞります。${what}を含めて、目安の被覆率まで集めます。`,
   hint: `「3D 表示」の「もう一方の心房」を「表示しない」にすると、なぞっている途中で反対側の心房に移りません。視点はカテーテルの選択を解除して回すか、3D の右下の視点のボタンを使います。とばしてもかまいません（既定の形のままでも先へ進めます）。`,
   done: (c) => c.ui.geometryMode === 'acquire' && c.ui.coveragePct[chamber] >= c.ui.coverageTargetPct,
-  guide: { action: `「ジオメトリー」を「収集」にし、「ABL」（か多極）を選んで 3D で ${chamber} の壁をドラッグ → 被覆率の目安まで`, spots: ['geometry.mode', 'catheter.ABL', 'catheter.MULTI', 'view.3d'], progress: coverageProgress(chamber), wallHint: true },
+  guide: { action: `「新しいマップを作る（収集を始める）」を押し、「ABL」（か多極）を選んで 3D で ${chamber} の壁をドラッグ → 被覆率の目安まで`, spots: ['geometry.mode', 'catheter.ABL', 'catheter.MULTI', 'view.3d'], progress: coverageProgress(chamber), wallHint: true },
 });
 
 /** （任意）para-Hisian 刺激で逆行性伝導の経路を見る（4-A。学習ゴール para-hisian の達成で完了） */
@@ -433,10 +433,10 @@ function aflTutorial(direction: 'ccw' | 'cw'): Tutorial {
       },
       {
         id: 'build-ra', title: '（任意）収集モードで RA の形を作る', target: 'geometry', optional: true, coverage: 'RA',
-        instruction: '「ジオメトリー」を収集モードにし、ABL か多極カテーテルで RA の壁をなぞります。三尖弁輪・CTI・IVC の口・CS 口を含めて、目安の被覆率まで集めます。粗動中のまま行ってかまいません。',
+        instruction: 'ジオメトリーの欄で「新しいマップを作る」を押して収集を始め、ABL か多極カテーテルで RA の壁をなぞります。三尖弁輪・CTI・IVC の口・CS 口を含めて、目安の被覆率まで集めます。粗動中のまま行ってかまいません。',
         hint: '「3D 表示」の「もう一方の心房」を「表示しない」にすると、なぞっている途中で LA に移りません。視点はカテーテルの選択を解除して回すか、3D の右下の視点のボタン（RAO・LAO・上など）を使います。三尖弁輪の下側と CTI は、RAO と LAO の両方からなぞると集めやすくなります。とばしてもかまいません（既定の形のままでも先へ進めます）。',
         done: (c) => c.ui.geometryMode === 'acquire' && c.ui.coveragePct.RA >= c.ui.coverageTargetPct,
-        guide: { action: '「ジオメトリー」を「収集」にし、「ABL」を選んで 3D で RA の壁をドラッグ → 被覆率の目安まで', spots: ['geometry.mode', 'catheter.ABL', 'catheter.MULTI', 'view.3d'], progress: coverageProgress('RA'), wallHint: true },
+        guide: { action: '「新しいマップを作る（収集を始める）」を押し、「ABL」を選んで 3D で RA の壁をドラッグ → 被覆率の目安まで', spots: ['geometry.mode', 'catheter.ABL', 'catheter.MULTI', 'view.3d'], progress: coverageProgress('RA'), wallHint: true },
       },
       {
         id: 'lat-map', title: '（任意）RA の LAT マップを作る', target: 'map', optional: true,

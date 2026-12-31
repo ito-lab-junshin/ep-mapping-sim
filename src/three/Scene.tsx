@@ -52,7 +52,7 @@ function GeometryCollector({ engine }: { engine: SimulationEngine }) {
   const last = useRef({ at: -Infinity, version: -1 });
   useFrame((state) => {
     const s = useSim.getState();
-    if (s.geometryMode !== 'acquire') return;
+    if (s.geometryMode !== 'acquire' || s.acquirePaused) return;
     const now = state.clock.elapsedTime * 1000;
     if (now - last.current.at < 100 || engine.placementVersion === last.current.version) return;
     last.current = { at: now, version: engine.placementVersion };

@@ -76,7 +76,7 @@ test('チュートリアル：PVI（RF）', async ({ page }) => {
   await beginCase(page);
   await expectModel(page);
   await expectStep(page, '収集モードにする');
-  await select(page, 'ジオメトリー').selectOption('acquire');
+  await page.getByRole('button', { name: /新しいマップを作る/ }).click();
   await expectStep(page, 'LA の形を作る');
   await page.evaluate((x) => (window as any).__ep.sweepLa(x), SWEEP_EVERY);
   await expectStep(page, '環状カテーテルで PV 電位を見る');
@@ -263,7 +263,7 @@ for (const [name, dir, answer] of [['通常型 AFL（反時計回り）', 'afl_c
     if (dir === 'afl_cti') {
       // 反時計回りでは RA を収集する（時計回りではとばす）。被覆率の目安は RA の値で判定する
       await expect(page.locator('.tutorial')).toContainText('RA の被覆率の目安（設定）');
-      await select(page, 'ジオメトリー').selectOption('acquire');
+      await page.getByRole('button', { name: /新しいマップを作る/ }).click();
       await page.evaluate((x) => (window as any).__ep.sweepRa(x), SWEEP_EVERY);
       expect((await state(page)).raCoveragePct).toBeGreaterThan(70);
       // RA をなぞっても LA はほとんど集まらない（実形状は心房中隔が薄く、中隔をなぞると反対側の LA 中隔も集まる）

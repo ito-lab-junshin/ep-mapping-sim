@@ -194,3 +194,4 @@ details.adv > summary::-webkit-details-marker { display: none; }
 .view-mode-fit { display: inline-flex; gap: 4px; margin-left: auto; }
 .view-presets { z-index: 6; }
 .view-mode { z-index: 6; }
+.geometry-status { font-weight: 600; font-size: 12px; margin: 0; }

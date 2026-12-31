@@ -164,7 +164,7 @@ test('研究用 JSON：書き出し → 症例のリセット → 読み込み�
 
 test('収集モード：カテーテルを動かすと収集した面が増え、被覆率が上がる', async ({ page }) => {
   const o = await open(page, 'case=af');
-  await select(page, 'ジオメトリー').selectOption('acquire');
+  await page.getByRole('button', { name: /新しいマップを作る/ }).click();
   await expect(page.locator('.coverage')).toBeVisible();
   const c0 = (await state(page)).laCoveragePct;
   // 3D の収集（100 ms ごと）に任せて、ABL を LA の壁に沿って動かす
@@ -173,7 +173,7 @@ test('収集モード：カテーテルを動かすと収集した面が増え�
     await page.waitForTimeout(150);
   }
   await expect.poll(async () => (await state(page)).laCoveragePct).toBeGreaterThan(c0 + 5);
-  await page.getByRole('button', { name: '収集した形を消去' }).click();
+  await page.getByRole('button', { name: '消去してやり直す' }).click();
   await expect.poll(async () => (await state(page)).laCoveragePct).toBeLessThan(1);
   expectNoErrors(o);
 });

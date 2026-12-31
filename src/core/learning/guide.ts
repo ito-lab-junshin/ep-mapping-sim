@@ -40,7 +40,7 @@ export interface StepGuide {
 /** 操作欄ごとの既定の 1 行（手順に guide がないとき） */
 const DEFAULT_BY_TARGET: Record<TutorialTarget, StepGuide> = {
   scenario: { action: '「不整脈」の選択肢で症例を選び、「この症例で始める」を押す', spots: ['scenario.select', 'scenario.start'] },
-  geometry: { action: '「ジオメトリー」を「収集」にし、カテーテルで壁をなぞる', spots: ['geometry.mode'], wallHint: true },
+  geometry: { action: 'ジオメトリーの欄で「新しいマップを作る（収集を始める）」を押し、カテーテルで壁をなぞる', spots: ['geometry.mode'], wallHint: true },
   catheters: { action: 'カテーテル欄でカテーテルを選び、3D 上でドラッグして置く（ホイールで押し込み）', spots: ['view.3d'] },
   map: { action: 'マップ欄の「表示モード」を選び、「取得」で点を取る', spots: ['map.type', 'map.acquire'] },
   ablation: { action: '通電欄で「エネルギー」を選び、ABL を当てて「通電開始」', spots: ['ablation.energy', 'ablation.start'] },
