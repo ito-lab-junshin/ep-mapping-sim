@@ -128,6 +128,19 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
   }, []);
+  // キー：F で全体、R で元に戻す、Esc でカテーテルの選択を解除（入力欄の中では効かない）
+  useEffect(() => {
+    if (secondary) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') useSim.getState().requestFit('fit');
+      else if (e.key === 'r' || e.key === 'R') useSim.getState().requestFit('reset');
+      else if (e.key === 'Escape') useSim.getState().setActiveCatheter(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [secondary]);
 
   return (
     <>
@@ -158,6 +171,11 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         ) : (
           <span>視点の操作中　— カテーテル欄で選ぶと、そのカテーテルを 3D で動かせます</span>
         )}
+        {/* 作業中（カテーテルの操作中・通電中）でも、いつでも全体を見る・元に戻す（キー：F・R でも） */}
+        <span className="view-mode-fit">
+          <button type="button" title="心房全体が収まる大きさに（F）" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
+          <button type="button" title="最初の視点に戻す（R）" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
+        </span>
       </div>
       <div className="view-presets" aria-label="視点">
         {VIEW_PRESET_NAMES.map((n) => (

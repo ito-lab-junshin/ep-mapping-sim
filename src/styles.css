@@ -191,3 +191,6 @@ details.adv > summary::-webkit-details-marker { display: none; }
 .carto .view-mode { top: 38px; max-width: 44%; flex-wrap: wrap; }
 .opal .view-mode { top: 30px; }
 .ensite .view-mode { top: 30px; left: 40px; }
+.view-mode-fit { display: inline-flex; gap: 4px; margin-left: auto; }
+.view-presets { z-index: 6; }
+.view-mode { z-index: 6; }
