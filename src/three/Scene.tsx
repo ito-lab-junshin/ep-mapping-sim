@@ -6,6 +6,7 @@ import { PointMarkers } from './PointMarkers';
 import { AblationDevices } from './AblationDevices';
 import { INITIAL_CAMERA, ViewControls } from './ViewControls';
 import { TargetMarkers } from './TargetMarkers';
+import { FullscreenButton } from '../ui/FullscreenButton';
 import { GapMarkers } from './GapMarkers';
 import { VIEW_PRESETS, VIEW_PRESET_NAMES, type ViewPresetName } from '../state/viewPresets';
 import { MapLegend } from '../ui/MapLegend';
@@ -175,6 +176,7 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         <span className="view-mode-fit">
           <button type="button" title="心房全体が収まる大きさに（F）" onClick={() => useSim.getState().requestFit('fit')}>全体</button>
           <button type="button" title="最初の視点に戻す（R）" onClick={() => useSim.getState().requestFit('reset')}>元に戻す</button>
+          <FullscreenButton />
         </span>
       </div>
       <div className="view-presets" aria-label="視点">
