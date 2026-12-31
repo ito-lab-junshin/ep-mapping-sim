@@ -54,7 +54,7 @@ describe('ガイド付き練習：操作の 1 行・光らせる操作・進捗'
     // 被覆率は UI の値をそのまま出す
     expect(guideOf(withProgress[0]).progress!(ctx)).toMatchObject({ value: 12, target: 70, unit: '%' });
     // 通電していなければ CTI の線は 0 %
-    expect(guideOf(withProgress[2]).progress!(ctx)).toMatchObject({ value: 0, target: 100 });
+    expect(guideOf(withProgress[2]).progress!(ctx)).toMatchObject({ value: 0, unit: '点' });
   });
 
   it('手順に guide がなければ、操作欄ごとの既定の 1 行になる', () => {

@@ -74,7 +74,9 @@ export function TutorialPanel() {
   useSpotlight(curStep, guided);
   useEffect(() => {
     if (!guided || !curStep) return;
-    if (guideOf(curStep).wallHint) setShowTruth(true);
+    const g = guideOf(curStep);
+    if (g.wallHint) setShowTruth(true);
+    if (g.view) useSim.getState().requestView(g.view);
   }, [guided, curStep, setShowTruth]);
 
   // 対象の操作欄を強調する

@@ -5,6 +5,7 @@ import { CatheterMarkers } from './CatheterMarkers';
 import { PointMarkers } from './PointMarkers';
 import { AblationDevices } from './AblationDevices';
 import { ViewControls } from './ViewControls';
+import { TargetMarkers } from './TargetMarkers';
 import { GapMarkers } from './GapMarkers';
 import { VIEW_PRESETS, VIEW_PRESET_NAMES, type ViewPresetName } from '../state/viewPresets';
 import { MapLegend } from '../ui/MapLegend';
@@ -131,7 +132,8 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         {!secondary && <AutoAcquire engine={engine} theme={theme} />}
         {!secondary && <GeometryCollector engine={engine} />}
         <GapMarkers engine={engine} theme={theme} />
-        <ViewControls enabled={!active} fixed={secondary} />
+        {!secondary && <TargetMarkers engine={engine} theme={theme} />}
+        <ViewControls enabled fixed={secondary} />
       </Canvas>
       {(secondary || hideOverlays) ? null : <>
       <MapLegend />
@@ -139,12 +141,14 @@ export function Scene({ secondary, background, hideOverlays = false }: SceneProp
         {VIEW_PRESET_NAMES.map((n) => (
           <button key={n} title={`視点：${VIEW_PRESETS[n].label}`} onClick={() => useSim.getState().requestView(n)}>{VIEW_PRESETS[n].label}</button>
         ))}
+        <button title="拡大" aria-label="拡大" onClick={() => useSim.getState().requestZoom(1.25)}>＋</button>
+        <button title="縮小" aria-label="縮小" onClick={() => useSim.getState().requestZoom(0.8)}>−</button>
       </div>
       <div className="view-hint" style={{ color: theme.colors.text }}>
         {hovered && <div className="view-region">{hovered}</div>}
         <div>{active
-          ? 'ドラッグ：配置・移動　ホイール：押し込み／引き戻し　Shift+ホイール：回転'
-          : 'ドラッグ：視点の回転　ホイール：拡大縮小'}</div>
+          ? '心房の上でドラッグ：配置・移動　ホイール：押し込み／引き戻し　Shift+ホイール：回転　／　背景でドラッグ：視点の回転　背景でホイール・＋−：拡大縮小'
+          : 'ドラッグ：視点の回転　ホイール・＋−：拡大縮小　右ドラッグ：平行移動'}</div>
         <div className="view-orient">前面像（+x = 患者の左）・{engine.model.dimensions.label}</div>
       </div>
       </>}

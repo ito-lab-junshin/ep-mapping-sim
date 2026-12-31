@@ -69,8 +69,12 @@ interface SimState {
   guided: boolean;
   /** 手順が済んだときの短い音（既定オン） */
   guideSound: boolean;
+  /** 通電の目標の点線を 3D に出す（ガイド中、既定オン。教育用の補助） */
+  targetHint: boolean;
   /** 視点のプリセットの要求（押すたびに n が増える） */
   viewPreset: { name: ViewPresetName; n: number } | null;
+  /** 拡大縮小の要求（倍率。押すたびに n が増える） */
+  viewZoom: { factor: number; n: number } | null;
   /** 3D ビューの表示モード */
   mapType: MapType;
   mapSettings: MapSettings;
@@ -112,6 +116,7 @@ interface SimState {
   setAnatomySourceRaw: (s: 'parametric' | 'ct') => void;
   setGapHint: (on: boolean) => void;
   requestView: (name: ViewPresetName) => void;
+  requestZoom: (factor: number) => void;
   setMapType: (t: MapType) => void;
   setMapSettings: (p: Partial<MapSettings>) => void;
   setAutoAcquire: (a: boolean) => void;
@@ -126,6 +131,7 @@ interface SimState {
   setTutorialCoveragePct: (v: number) => void;
   setGuided: (v: boolean) => void;
   setGuideSound: (v: boolean) => void;
+  setTargetHint: (v: boolean) => void;
   setProtocol: (p: ProtocolConfig | null) => void;
   bumpProtocol: () => void;
   setCureChecks: (c: CureCheck[] | null) => void;
@@ -167,7 +173,9 @@ export const useSim = create<SimState>((set) => ({
   gapHint: false,
   guided: true,
   guideSound: true,
+  targetHint: true,
   viewPreset: null,
+  viewZoom: null,
   mapType: 'live',
   mapSettings: DEFAULT_MAP_SETTINGS,
   autoAcquire: false,
@@ -199,6 +207,7 @@ export const useSim = create<SimState>((set) => ({
   setAnatomySourceRaw: (anatomySource) => set({ anatomySource }),
   setGapHint: (gapHint) => set({ gapHint }),
   requestView: (name) => set((s) => ({ viewPreset: { name, n: (s.viewPreset?.n ?? 0) + 1 } })),
+  requestZoom: (factor) => set((s) => ({ viewZoom: { factor, n: (s.viewZoom?.n ?? 0) + 1 } })),
   setMapType: (mapType) => set({ mapType }),
   setMapSettings: (p) => set((s) => ({ mapSettings: { ...s.mapSettings, ...p } })),
   setAutoAcquire: (autoAcquire) => set({ autoAcquire }),
@@ -216,6 +225,7 @@ export const useSim = create<SimState>((set) => ({
   setTutorialCoveragePct: (tutorialCoveragePct) => set({ tutorialCoveragePct }),
   setGuided: (guided) => set({ guided }),
   setGuideSound: (guideSound) => set({ guideSound }),
+  setTargetHint: (targetHint) => set({ targetHint }),
   bumpGoals: () => set((s) => ({ goalVersion: s.goalVersion + 1 })),
   bumpGeometry: () => set((s) => ({ geometryVersion: s.geometryVersion + 1 })),
   bumpMap: (message) => set((s) => ({ mapVersion: s.mapVersion + 1, acquireMessage: message ?? s.acquireMessage })),

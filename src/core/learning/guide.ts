@@ -1,4 +1,5 @@
 import type { TutorialContext, TutorialStep, TutorialTarget } from './tutorials';
+import { ablationTargets, targetProgress } from './targets';
 
 /**
  * ガイド付き練習（docs/DESIGN.md §11.3）：チュートリアルの各手順に「操作の 1 行」「光らせる操作」「進捗」を添える。
@@ -32,6 +33,8 @@ export interface StepGuide {
   progress?(ctx: TutorialContext): GuideProgress | null;
   /** この手順に入ったとき、形を作る補助（壁の目安の線）を自動で出す */
   wallHint?: boolean;
+  /** この手順に入ったとき、3D の視点をこのプリセットに向ける（src/state/viewPresets.ts の名前） */
+  view?: 'AP' | 'PA' | 'LAO' | 'RAO' | 'LL' | 'RL' | 'SUP';
 }
 
 /** 操作欄ごとの既定の 1 行（手順に guide がないとき） */
@@ -64,6 +67,14 @@ export const coverageProgress = (chamber: 'LA' | 'RA') => (c: TutorialContext): 
 export const pointsProgress = (target: number) => (c: TutorialContext): GuideProgress => ({
   label: '取得点', value: Math.min(target, c.points.length), target, unit: '点',
 });
+
+/** 通電の目標の点（3D の点線）のうち、病変で覆った数の進捗 */
+export const targetsProgress = (stepId: string, label: string) => (c: TutorialContext): GuideProgress | null => {
+  const t = ablationTargets(c.engine, c.ui.arrhythmia, stepId);
+  if (!t) return null;
+  const p = targetProgress(c.engine, t);
+  return { label, value: p.done, target: p.total, unit: '点' };
+};
 
 /** 進捗の割合 0..1 */
 export function progressRatio(p: GuideProgress): number {

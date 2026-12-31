@@ -183,3 +183,4 @@ details.adv > summary::-webkit-details-marker { display: none; }
 .guide-overlay .guide-hide:hover { opacity: 1; }
 .guide-chip { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 60; border: 1px solid; border-radius: 999px; padding: 3px 10px; background: rgba(12, 14, 18, 0.9); color: #f2f2f2; font-size: 12px; cursor: pointer; }
 .tutorial-foot .check, .tutorial.idle .check { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
+.guide-line .guide-target { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; font-size: 11px; margin: 0; }

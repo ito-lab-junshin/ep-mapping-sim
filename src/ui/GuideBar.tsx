@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SYSTEMS } from '../systems';
 import { useSim } from '../state/store';
 import type { TutorialContext, TutorialStep } from '../core/learning/tutorials';
 import { guideOf, progressRatio, type GuideProgress } from '../core/learning/guide';
+import { ablationTargets } from '../core/learning/targets';
 
 /**
  * ガイド付き練習（docs/DESIGN.md §11.3）の表示部品。
@@ -18,10 +19,17 @@ export function GuideLine(props: { step: TutorialStep; ctx: TutorialContext | nu
   const theme = SYSTEMS[useSim((s) => s.system)];
   const g = guideOf(props.step);
   const p = props.ctx && g.progress ? g.progress(props.ctx) : null;
+  const targetHint = useSim((s) => s.targetHint);
+  const setTargetHint = useSim((s) => s.setTargetHint);
+  const engine = props.ctx?.engine ?? null, arr = props.ctx?.ui.arrhythmia ?? null;
+  const hasTargets = useMemo(() => !!engine && !!arr && !!ablationTargets(engine, arr, props.step.id), [engine, arr, props.step.id]);
   return (
     <div className="guide-line">
       <p className="guide-action"><span className="guide-arrow" style={{ color: theme.colors.accent }}>▶</span> {g.action}</p>
       {p && <Progress p={p} color={theme.colors.accent} />}
+      {hasTargets && (
+        <label className="check guide-target"><input type="checkbox" checked={targetHint} onChange={(e) => setTargetHint(e.target.checked)} /> 3D に目標の点線（黄色）を出す（教育用の補助）</label>
+      )}
     </div>
   );
 }

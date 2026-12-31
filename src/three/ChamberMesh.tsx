@@ -175,6 +175,8 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     if (!useSim.getState().activeCatheter || e.button !== 0) return;
     e.stopPropagation();
+    // OrbitControls（同じ canvas で pointerdown を聞いている）に届く前に止め、カテーテルの配置中に視点が回らないようにする
+    e.nativeEvent.stopImmediatePropagation();
     useSim.getState().setDragging(true);
     place(e.point);
   };
@@ -192,6 +194,8 @@ export function ChamberMesh({ engine, theme, view, focus }: Props) {
     const p = spec?.placement;
     if (!spec || !p || spec.catheter.kind === 'cs_decapolar') return;
     e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation(); // 心房の上のホイールは押し込み。背景のホイールは拡大縮小（OrbitControls）
+    e.nativeEvent.preventDefault();
     const dir = Math.sign(e.deltaY);
     if (e.shiftKey && p.kind === 'free') {
       placeCatheter(engine, spec.catheter.id, { ...p, rotationDeg: (p.rotationDeg + dir * 10 + 360) % 360 });
